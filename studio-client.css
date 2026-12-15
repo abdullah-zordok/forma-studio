@@ -1,0 +1,8 @@
+.studioActions{margin:24px 0 32px;padding:16px 0;border-block:1px solid #dce4ea}
+.studioActions>div,.studioList{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.studioActions small{display:block;color:#455b6a;margin-top:8px}
+.studioActions button,.studioList button{min-height:44px;flex:none;width:auto;padding-inline:14px}
+.studioList{padding-block:8px;justify-content:space-between;border-bottom:1px solid #dce4ea}
+.studioList .link{flex:1;text-align:start;min-width:150px}
+@media(max-width:570px){.studioActions button{flex:auto;font-size:13px;padding-inline:8px}}
+@media print{.studioActions,#labs-cloud{display:none}}

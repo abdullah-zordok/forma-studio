@@ -1,3 +1,5 @@
+import {mountCloud} from './cloud/client.ts'
+import * as studio from './studio-client.ts'
 import * as workspace from './workspace-ui'
 import * as trip from './trip'
 import '@fontsource-variable/cairo'
@@ -19,6 +21,9 @@ let k=fresh(),cart:Kit|null=null,en=false,storage=true,undo:Kit|null=null,notice
 let saved:Saved[]=[],goal:Goal|null=null,compatible=false,compareIds=[...editions]
 const safe=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const key='forma-1'
+const initial=studio.load()
+compareIds=initial.ids;diff=initial.diff
+const arcSelection=()=>({ids:compareIds,diff})
 try{
  const s=JSON.parse(localStorage.getItem(key)||'null')
  if(s?.v===1||s?.v===2){
@@ -27,7 +32,7 @@ try{
  if(valid(s.k))k=clean(s.k);if(valid(s.cart)&&stock(s.cart))cart=clean(s.cart);en=s.en===true}
 }catch{storage=false}
 function save(){
- try{localStorage.setItem(key,JSON.stringify({v:2,en,k,cart,saved,goal}));storage=true}catch{storage=false}
+ try{studio.persist(arcSelection());localStorage.setItem(key,JSON.stringify({v:2,en,k,cart,saved,goal}));storage=true}catch{storage=false}
 }
 const t=(ar:string,eng:string)=>en?eng:ar
 const num=(v:number)=>v.toLocaleString(t('ar-SA-u-nu-latn','en-US'))
@@ -65,6 +70,8 @@ function select(i:number){
 }
 function route(){
  if(dialog.open)dialog.close()
+ const recall=history.state?.comparison
+ if(recall){diff=recall.diff;if(recall.ids.every((id:number)=>editions.includes(id)))compareIds=recall.ids}
  compareIds=trip.restored(compareIds)
  const id=devices.findIndex(x=>x.id===location.pathname.split('/')[2])
  if(path()==='device'&&id>=0)select(id)
@@ -72,7 +79,7 @@ function route(){
  if(code)try{const config=JSON.parse(code);if(valid(config)){k=clean(config);goal=null};history.replaceState({},'',location.pathname)}catch{}
  render()
 }
-function go(url:string){history.pushState(url.startsWith('/compare')&&location.pathname==='/compare'&&history.state?.workspace?{workspace:history.state.workspace}:url.startsWith('/compare')&&location.pathname==='/compare'&&history.state?.trip?{trip:{...history.state.trip,ids:compareIds}}:{},'',url);window.scrollTo(0,0);route()}
+function go(url:string){const group=url.startsWith('/compare')?history.state?.group:undefined;history.pushState(url.startsWith('/compare')&&location.pathname==='/compare'&&history.state?.workspace?{workspace:history.state.workspace}:url.startsWith('/compare')&&location.pathname==='/compare'&&history.state?.trip?{trip:{...history.state.trip,ids:compareIds}}:{},'',url);if(group!=null)history.replaceState({...history.state,group},'');window.scrollTo(0,0);route()}
 function header(){
  const nav=[['/',t('المعرض','Gallery')],['/device/frame24',t('الشاشات','Monitors')],['/customize',t('التخصيص','Customize')],['/compare',t('المقارنة','Compare')],['/kit',t('الباقة','Kit')],['/desk',t('جهّز مكتبك','Desk')]]
  return `<header><div class="wrap bar">
@@ -112,13 +119,13 @@ function home(){
 }
 function heading(title:string){return '<div class="heading">'+I('go/',en?ArrowLeft:ArrowRight,t('رجوع للمعرض','Back to gallery'))+'<h1>'+title+'</h1></div>'}
 function compare(){
- if(screen(k.d)&&workspace.active())return workspace.page()
- if(!screen(k.d)&&D().kind&&D().kind!==2&&D().kind!==1)return heading(t('المقارنة','Compare'))+'<p>'+t('لا يوجد إصدار آخر في هذه الفئة.','No other edition in this category.')+'</p>'+B('open0',t('عرض السماعات','See headphones'),'outline')
- const group=screen(k.d)?frames:D().kind===1?[2,10]:D().kind===2?[3,6]:editions
+ if(studio.group(k.d)===frames&&workspace.active())return workspace.page()
+ if(history.state?.group==null&&!screen(k.d)&&D().kind&&D().kind!==2&&D().kind!==1)return heading(t('المقارنة','Compare'))+'<p>'+t('لا يوجد إصدار آخر في هذه الفئة.','No other edition in this category.')+'</p>'+B('open0',t('عرض السماعات','See headphones'),'outline')
+ const group=studio.group(k.d)
  const ids=group.length===2?group:compareIds
  const arc=group===editions,planning=arc&&trip.active()
  return (planning?'<div class="tripHead"><h1>'+t('مدة الاستماع','Listening time')+'</h1>'+B('go/compare',t('المواصفات','Specifications'),'outline')+'</div>':heading(t('مقارنة الإصدارات','Compare editions')))+`<div class="compareTools"><div class="choices">${group.length===2?group.map(i=>B('open'+i,devices[i].name)).join(''):group.map(i=>B('pick'+i,(ids.includes(i)?icon(Check):icon(Plus))+devices[i].name,ids.includes(i)?'sel':'')).join('')}</div>
- <div class="compareModes">${screen(k.d)?B('go/compare?view=workspace',t('مساحة العمل','Workspace size'),'primary'):''}${arc&&!planning?B('go/compare?view=trip',t('خطّط للاستماع','Plan listening'),'primary'):''}
+ <div class="compareModes">${group===frames?B('go/compare?view=workspace',t('مساحة العمل','Workspace size'),'primary'):''}${arc&&!planning?B('go/compare?view=trip',t('خطّط للاستماع','Plan listening'),'primary'):''}
  ${planning?'':B('diff',(diff?icon(Check):icon(Columns2))+t('الاختلافات فقط','Differences only'),'outline '+(diff?'sel':''))}</div></div>`+(planning?trip.page(ids,thumbnail):`
  <div class="tableWrap"><table class="triple"><thead><tr><th>${t('الخاصية','Feature')}</th>${ids.map(i=>'<th>'+thumbnail(i,group.indexOf(i))+'<bdi>'+devices[i].name+'</bdi></th>').join('')}</tr></thead><tbody>
  ${specs(ids[0]).map(([label],i)=>{const values=ids.map(d=>specs(d)[i][1]);return diff&&new Set(values).size===1?'':'<tr><th>'+(label==='Capabilities'?'Supports':label)+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('')}
@@ -205,7 +212,7 @@ function render(){
  const old=(document.activeElement as HTMLElement)?.dataset?.a
  view.stop();save();document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl'
  const page=path()
- app.innerHTML=header()+'<main class="wrap">'+(!storage?t('التخزين غير متاح','Storage unavailable'):'')+(notice?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(page==='desk'?planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ app.innerHTML=header()+'<main class="wrap">'+(!storage?t('التخزين غير متاح','Storage unavailable'):'')+(notice?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(page==='desk'?planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+studio.controls(page,cart,k.d)+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
  const el=document.getElementById('viewer')
  if(el){view.draw(el,D().kind,k.c,k.p,false,k.d===4,k.d===6);if(view.selected()>=0)part(view.selected(),false)}
  app.querySelectorAll('button:is(.choices *, .swatches *, .extra)').forEach(b=>b.setAttribute('aria-pressed',String(b.matches('.sel,.chosen'))))
@@ -249,6 +256,7 @@ function handle(a:string,btn:HTMLElement){
  if(a.startsWith('load:')){const v=saved[Number(a.split(':')[1])];k=structuredClone(v.kit);alias=v.name;goal=v.goal;view.reset();notice='';undo=null;go('/kit');return}
  if(a.startsWith('erase:')){modal(t('حذف هذه الباقة؟','Delete this kit?'),B('delete:'+a.split(':')[1],t('حذف','Delete'),'outline'));return}
  if(a.startsWith('delete:')){saved.splice(Number(a.split(':')[1]),1);render();library();return}
+ if(studio.action(action,n,{modal,render,cart,d:k.d,arc:arcSelection(),clearCart:()=>{cart=null;planner.clearCart()}}))return
  if(a==='close')return
  if(a==='lang'){en=!en;render();return}
  if(a==='undo'&&undo){displays.face();k=undo;undo=null;notice='';if(path()==='device')history.replaceState({},'','/device/'+D().id);render();return}
@@ -316,7 +324,7 @@ function handle(a:string,btn:HTMLElement){
  link.href=URL.createObjectURL(new Blob(['\ufeff',t('تجريبي','Demo'),' · ',devices[cart.d].name,'\n',finish()[cart.c],' ',devices[cart.d].kind?'':pads()[cart.p],'\n',specs(cart.d).map(row=>row.join(' — ')).join('\n').replace(/<[^>]+>/g,''),'\n',money(price(cart)).replace(/<[^>]+>/g,'')],{type:'text/plain;charset=utf-8'}));link.download='Forma.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}return
  case 'share':modal(t('رابط الباقة','Kit link'),'<input readonly dir="ltr" value="'+location.origin+'/kit?kit='+encodeURIComponent(JSON.stringify(k))+'">');dialog.querySelector('input')?.select();return
  case 'clear':modal(t('مسح التخصيص والسلة والباقات والمكاتب؟','Reset configuration, cart, kits and desks?'),B('wipe',t('تأكيد','Confirm'),'primary'));return
- case 'wipe':planner.reset();alias='';draft={use:'travel',limit:900};saved=[];goal=null;compatible=false;compareIds=[...editions];k=fresh();cart=null;diff=false;view.reset();go('/');return
+ case 'wipe':studio.clear();planner.reset();alias='';draft={use:'travel',limit:900};saved=[];goal=null;compatible=false;compareIds=[...editions];k=fresh();cart=null;diff=false;view.reset();go('/');return
  }
  render()
 }
@@ -327,3 +335,9 @@ document.onclick=e=>{const deskButton=(e.target as Element).closest<HTMLElement>
  const btn=(e.target as Element).closest<HTMLElement>('[data-a]');if(btn){e.preventDefault();handle(btn.dataset.a!,btn)}}
 window.onpopstate=route
 route()
+mountCloud({
+ capture:()=>studio.capture(en,k,goal,saved,cart,arcSelection()),
+ restore:state=>studio.replace(state),
+ reset:()=>studio.replace(),
+ summary:studio.summary
+})

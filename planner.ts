@@ -34,6 +34,9 @@ function persist(){
  const raw=JSON.stringify({v:2,desk,saved,cart})
  localStorage.setItem(key,raw);stored=raw;offline=false}catch{offline=true}
 }
+export function snapshot(){
+ return {desk,plans:saved.map(({desk,guideId,progress})=>({desk,guideId,progress})),cart}
+}
 export const count=()=>cart?products(cart).length:0
 export function clearCart(){cart=null;persist()}
 export function reset(){transfer.reset();reviewUI.stopReview();desk=sample();selected=3;historyStack=[];saved=[];alias='';msg='';clearCart()}
