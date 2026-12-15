@@ -1,0 +1,133 @@
+.planTools .modes{display:inline-flex;border-radius:12px;padding:3px;background:#dde5eb;gap:2px}
+.planTools .modes button{border:0;min-height:40px;background:transparent;gap:6px}
+.planTools .modes .on{background:white;color:var(--blue);box-shadow:0 1px 4px #1533421a}
+.paths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}
+.paths *{vector-effect:non-scaling-stroke}
+.paths .clearance{fill:#0063db0c;stroke:#427aa8;stroke-width:1.6;stroke-dasharray:6 4}
+.paths .problem{fill:#b53b1714;stroke:#ae3515}
+.routing .piece{cursor:pointer}
+.routing .piece.picked{outline:1.5px solid #0057d9;outline-offset:3px}
+.routing .piece.picked:after,.routing .piece.picked:before{display:none}
+#surface .joint{position:absolute;width:44px;height:44px;padding:0;min-height:44px;transform:translate(-50%,-50%);z-index:4;touch-action:none;cursor:move;background:none}
+.joint span{display:grid;place-items:center;background:#fff;color:var(--blue);font-weight:700;font-size:12px;width:24px;height:24px;border:2px solid var(--blue);border-radius:50%;box-shadow:0 2px 5px #16355635;pointer-events:none}
+.joint.chosen span{color:white;background:var(--blue);box-shadow:0 0 0 2px white,0 0 0 5px #0057d933}
+#surface .joint:active{z-index:6}
+.zoneButton bdi{font-size:13px;color:var(--blue)}
+.short,.planTools .short bdi{color:#9d3017}
+.wirePanel{background:white;border-radius:13px;padding:12px 16px}
+.wireStat,.nodeControls,.nodes,.nudges,.wireRow{display:flex;align-items:center;gap:7px}
+.wireStat,.nodeControls{justify-content:space-between}
+.wireStat .devicePick{display:block;padding:0 6px;text-align:start}
+.devicePick small,.wireRow small,.lengthText small{display:block;font-size:13px}
+.devicePick small{color:var(--blue)}
+.wireStat .outline{flex:none;font-size:14px;min-height:44px}
+.lengthText{font-size:15px;text-align:center}
+.lengthText strong{font-size:19px}
+.nodeControls{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.nodeControls button{border:1px solid var(--line);width:44px;padding:0}
+.nodeControls .chooseNode{width:auto;padding:0 10px;font-size:14px;color:var(--blue)}
+.wireRow{width:100%;padding:12px 8px;gap:12px;border-bottom:1px solid var(--line);border-radius:0;font-size:14px;text-align:start;min-height:66px}
+.wireRow.current{background:#edf5ff;border-radius:9px;border-color:transparent;box-shadow:inset 3px 0 var(--blue)}
+html[dir=rtl] .wireRow.current{box-shadow:inset -3px 0 var(--blue)}
+.wireRow span:first-child{margin-inline-end:auto;font-size:16px}
+.wireRow:not(.short) svg{color:var(--blue)}
+.wireRow span:nth-child(2){white-space:nowrap}
+.wireRow small{font-weight:500}
+.routing .inventory .readings{padding:10px 0}
+.routing .readings strong{font-size:16px}
+.routing .readings span{font-size:12px}
+.routing .deskHint{padding:9px 2px 3px}
+.signals{max-height:130px;overflow:auto}
+.wireWarning{margin-top:5px}
+@media(min-width:901px){.routing .deskFrame{max-width:calc(47vh * var(--ratio))}}
+@media(max-width:1100px){
+ .planTools,.nodeControls{gap:5px;flex-wrap:wrap}
+ .nodeControls button{width:41px}
+ .nudges,.nodes{gap:4px}
+ .wirePanel{padding:10px}
+ .wireRow{gap:6px}
+}
+@media(max-width:570px){
+ .planTools .modes{padding:2px}.planTools .modes button{padding:0 6px;font-size:12px;gap:4px}
+ .planTools .modes button svg{display:none}
+ .routing .zoneButton{display:grid;gap:0;grid-template-columns:auto 1fr;column-gap:4px;padding:2px 6px;line-height:1.3}
+ .zoneButton svg{grid-row:1/3}
+ .routing .zoneButton bdi{font-size:11px}
+ .planTools>div{gap:4px}
+ .routing .planTools{gap:2px}
+ .planTools>div .icon{width:38px}
+ .nodeControls{justify-content:center}
+ .nodeControls button{width:44px}
+ .nodes,.nudges{width:100%;justify-content:space-evenly}
+ .wirePanel{padding:8px}
+ .wireStat{gap:4px}
+ .wireStat .outline{padding:0 5px;font-size:12px}
+ .lengthText,.devicePick small,.lengthText small{font-size:11px}
+ .lengthText strong{font-size:14px}
+ .wireStat .devicePick{font-size:13px;padding:0}
+ .routing .deskHint{padding:6px 0 0}
+ .routing .drawing{padding-bottom:17px}
+ .joint span{width:20px;height:20px;font-size:11px}
+ .wireRow{min-height:57px}
+ .signals{max-height:92px}
+ .wireWarning{font-size:12px}
+ .wirePanel .nodeControls{padding-top:5px;margin-top:5px}
+ .routing .piece.picked{outline-offset:1px}
+}
+@media(max-width:380px){.zoneButton svg{display:none}.routing .zoneButton{display:block}.zoneButton bdi{display:block}.planTools:not(:has(.zoneButton)) button[data-d=auto] svg{display:none}}
+@media print{.result .wireRow{min-height:0;padding:4px}.result .paths{print-color-adjust:exact}}
+
+.zoneButton bdi,.wireStat bdi,.chooseNode{white-space:nowrap}
+.planTools button.zoneButton{min-width:max-content}
+#surface .joint.chosen{z-index:5}
+.nodeControls .chooseNode{gap:4px}
+.result .station:has(.wireRow) .wireRow{min-height:0;padding-block:5px}
+.result .station:has(.wireRow) .wireRow span:first-child{display:flex;align-items:center;gap:12px}
+@media(min-width:901px){.result .station:has(.wireRow) .deskFrame{max-width:calc(44vh * var(--ratio))}}
+@media(max-width:570px){.result .station:has(.wireRow) .wireRow span:first-child{display:block;font-size:13px}.wireRow small{font-size:12px}}
+.planTools .zoneButton bdi bdi{display:inline;white-space:nowrap}
+@media(max-width:380px){.routing .zoneButton{min-width:80px}.routing .zoneButton>bdi{line-height:1.5}}
+
+.wireHit{stroke:#bf4127;fill:#f0432419;stroke-width:2.5}
+.routeCandidate{stroke:#005bea;stroke-width:4;stroke-linejoin:round;fill:none;stroke-linecap:round}
+.routeCheck{border-top:1px solid #d7e1eb;padding-top:6px;margin-top:5px;font-size:14px}
+.routeCheck small{display:block;font-size:12px;color:#425867;margin-top:5px}
+.routeTop,.routeButtons,.routePreview{display:flex;align-items:center;gap:8px}
+.routeTop>span{margin-inline-end:auto;font-weight:700}
+.routeCheck button{font-size:14px;width:auto;min-height:44px;padding-inline:14px;flex:none}
+.routeCheck [data-d="wire:solo"]{color:#0055c6;background:#eaf3ff}
+.routePreview{flex-wrap:wrap;justify-content:space-between;margin-block:6px;background:#edf5ff;padding:8px 12px;border-radius:10px}
+.routePreview div:first-child b{color:#992e19}
+.routePreview div:nth-child(2) b{color:#004db8}
+.routeButtons{justify-content:flex-end}
+.routing:has(.routePreview) .deskHint{display:none}
+@media(max-width:570px){
+.routeTop,.routeButtons{gap:4px}
+.routeCheck button{font-size:12px;padding-inline:8px}
+.routeCheck{font-size:12px}
+.routeCheck small{font-size:11px}
+.routePreview{font-size:12px;display:grid;gap:2px;padding:6px 9px}
+.routeButtons button{flex:1}
+}
+
+.routePreview b:before{display:inline-block;content:"";width:18px;border-top:3px dashed currentColor;vertical-align:middle;margin-inline-end:5px}
+.routePreview div:nth-child(2) b:before{border-top-style:solid}
+.routeButtons button{scroll-margin-block:90px}
+@media(max-width:570px){
+.planner.routing .compareEntry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:4px}
+.planner.routing .compareEntry>button{min-width:0;width:100%;padding:2px;font-size:12px;white-space:normal;line-height:1.2}
+.planner.routing .compareEntry .checkEntry svg{display:none}
+.routeCheck .routePreview{font-size:12px;padding-inline:6px}
+.routeCheck .routePreview strong{white-space:nowrap}
+.routeButtons{scroll-margin-bottom:100px}
+}
+
+@media(min-width:1101px){
+ .routing .deskFrame{max-width:calc(42vh * var(--ratio))}
+ .routing .routeCheck:has(.routePreview){display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center}
+ .routing .routeCheck:has(.routePreview) .routeTop{grid-column:1;grid-row:1}
+ .routing .routeCheck:has(.routePreview) .routeButtons{grid-column:2;grid-row:1}
+ .routing .routeCheck:has(.routePreview) .routePreview,.routing .routeCheck:has(.routePreview) small{grid-column:1/-1}
+ .routing .routeTop>span{margin-inline-end:0}
+ .routing .routeTop:not(:has(.primary))>span{margin-inline-end:auto}
+}

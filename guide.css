@@ -1,0 +1,121 @@
+.compareEntry{gap:16px;align-items:center}
+.compareEntry .link{font-size:14px}
+.guideNav,.guideHead,.guideActions,.mapLegend,.entryTitle,.guideTotal,.paperBrand{display:flex;align-items:center;gap:12px}
+.guideNav{margin-top:10px}
+.guideHead,.mapLegend,.entryTitle,.guideTotal{justify-content:space-between}
+.guideHead{margin:10px 0 22px}
+.guideHead h1{font-size:clamp(28px,3vw,44px);letter-spacing:normal;overflow-wrap:anywhere;line-height:1.35}
+.guideHead small,.guideNav .link{font-size:14px}
+.guideHead small,.mapKey{color:var(--muted)}
+.guideActions button{width:auto;flex:none;padding-inline:20px;gap:10px;min-height:48px}
+.guideGrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(390px,1fr);gap:3.2%;align-items:start}
+.guideMap{background:#edf2f6;border-radius:18px;padding:16px 22px;overflow:hidden}
+.guideMap .surface{position:absolute;inset:0;clip-path:inset(-15px)}
+.guideMap .piece{touch-action:auto;cursor:pointer}
+.guideMap .piece.marked{outline:2px solid var(--blue);outline-offset:3px;border-radius:5px;z-index:3}
+.guideMap .piece.bad.marked{outline-color:#ac3216}
+.guideMap .piece:before,.seq{background:#1b3448;color:white;border:2px solid white;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:14px;font-weight:700;box-sizing:border-box}
+.guideMap .piece:before{content:attr(data-index);position:absolute;z-index:4;left:-13px;top:-13px}
+.guideMap .piece.marked:before,.noted .seq{background:var(--blue)}
+.guideMap .piece:focus-visible,.entry:focus-visible{outline:3px solid #004fbf;outline-offset:4px}
+.mapLegend{font-size:14px;color:#43596b}
+.mapLegend strong{font-size:18px;color:#132a3e}
+.mapKey{font-size:14px;margin:12px 0}
+.mapSide{position:sticky;top:12px}
+.mapSide .warning{margin:6px 0}
+.guideTotal{font-size:15px}
+.guideTotal strong{font-size:22px}
+.guideList progress{display:block;width:100%;height:9px;accent-color:var(--blue);margin:10px 0 14px}
+.guideRow{display:flex;align-items:stretch;gap:3px;border-block-end:1px solid var(--line);padding:5px 0}
+.guideRow.noted{background:#edf5ff;box-shadow:inset 3px 0 var(--blue);border-radius:10px}
+[dir=rtl] .guideRow.noted{box-shadow:inset -3px 0 var(--blue)}
+.entry{display:flex;gap:10px;align-items:flex-start;flex:1;cursor:pointer;padding:8px 0;padding-inline-start:10px}
+.entry .seq{flex:none}
+.entryTitle{font-size:16px;font-weight:700;color:#15191b}
+.entryTitle bdi:last-child{white-space:nowrap}
+.description{flex:1;font-size:13px;color:#455969}
+.lineNote{color:#145bbe}
+.tick{display:grid;place-items:center;cursor:pointer;margin:0;width:48px;align-self:center;min-height:48px}
+.tick input{width:22px;height:22px;accent-color:var(--blue);cursor:pointer;margin:0;padding:0;min-height:0}
+.changeLine,.entry em{color:#0046b1;background:#e9f2ff;border-radius:6px;font-style:normal}
+.entry em{display:inline-block;padding:2px 6px}
+.changeLine{padding:9px 15px;margin-bottom:14px}
+.guide .short,.hold{color:#a13316;font-weight:700}
+.paperBrand,.tick span{display:none}
+.stored .extra{min-width:0;overflow-wrap:anywhere}
+@media(max-width:980px){
+ .guideGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .mapSide{position:static}
+ .guideMap .deskFrame{max-height:42vh;width:min(100%,42vh * var(--ratio))!important}
+ .pickDesk .outline,.pickDesk .primary{padding-inline:9px}
+}
+@media(max-width:680px){
+ .duo .pickDesk{grid-template-columns:1fr 1fr 1.18fr}
+ .duo .pickDesk button{font-size:12px;padding-inline:3px}
+ .guideNav{margin-top:2px}
+ .guideHead{margin:0 0 12px;flex-wrap:wrap;gap:7px}
+ .guideActions{width:100%;gap:8px}
+ .guideActions button{flex:1;padding-inline:4px;min-height:44px;font-size:14px}
+ .guideHead h1{font-size:25px}
+ .guideHead small{font-size:12px}
+ .mapLegend{font-size:12px}
+ .mapLegend strong{font-size:14px}
+ .guideMap{padding:10px 12px}
+ .guideMap .drawing{padding:32px 10px 19px 24px}
+ .guideMap .piece:before{height:20px;width:20px;left:-9px;top:-9px;font-size:11px}
+ .mapKey{font-size:12px;margin:7px 0}
+ .entry{gap:6px;padding-inline-start:5px}
+ .entryTitle{font-size:14px;gap:4px}
+ .guideTotal strong{font-size:18px}
+ .description{font-size:13px}
+ .entryTitle{font-size:15px}
+ .compareEntry .link{font-size:13px}
+ .planner .compareEntry{justify-content:space-between}
+ .stored{gap:3px}
+}
+.selectedInfo{display:none}
+@media screen and (max-width:980px){
+ .selectedInfo{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:var(--blue)}
+ .selectedInfo span:last-child{margin-inline-start:auto}
+ .selectedInfo .seq{background:var(--blue)}
+ .guideMap .piece:after{content:"";position:absolute;inset:-4px;min-height:34px;min-width:34px}
+}
+@page setupGuide{size:A4 portrait;margin:12mm}
+@media print{
+ body:has(.guide){page:setupGuide}
+ body:has(.guide) .wrap{width:100%;margin:0;max-width:none}
+ .guide{print-color-adjust:exact;font-size:10pt}
+ .guideNav,.guideActions,.tick input,.guideList progress,body:has(.guide) .banner{display:none!important}
+ .paperBrand{display:flex;justify-content:flex-start;font-weight:700}
+ .guideGrid{display:block}
+ .guideHead{margin:2mm 0}
+ .guideHead h1{font-size:17pt}
+ .guideList .description{font-size:9.5pt}
+ .guideList .entryTitle{font-size:10pt}
+ .guideMap{padding:2mm 5mm;border-radius:2mm}
+ .guideMap .drawing{padding:7mm 5mm 4mm 8mm}
+ .guideMap .deskFrame{width:min(100%,86mm * var(--ratio))!important;max-height:none}
+ .guideMap .piece:before{height:5mm;width:5mm;font-size:8pt;left:-2.5mm;top:-2.5mm}
+ .guideMap .piece.marked{outline:none}
+ .guideMap .piece.bad{outline:2px dashed #a13316}
+ .guideMap .shape{filter:none}
+ .mapSide{position:static;break-inside:avoid}
+ .mapLegend,.mapLegend strong,.mapKey,.guide .warning,.guideTotal{font-size:9pt}
+ .mapKey{margin:1.5mm 0}
+ .guideTotal{border-bottom:1px solid #8b9bab;break-after:avoid}
+ .guideTotal strong{font-size:13pt}
+ .guideRow,.entry,.mapKey,.changeLine{break-inside:avoid;page-break-inside:avoid}
+ .guideRow,.entry{padding:1mm 0}
+ .guideRow.noted{background:white;box-shadow:none!important}
+ .entryTitle,.description{font-size:9pt;line-height:1.32}
+ .description{display:flex;flex-wrap:wrap;column-gap:4mm}
+ .entryTitle{width:100%}
+ .tick{width:9mm;min-height:0}
+ .tick span{display:grid;place-items:center;width:5mm;height:5mm;border:1px solid #213349;color:#0057d9;line-height:1}
+ .entry .seq{width:6mm;height:6mm;font-size:8pt}
+}
+
+.guide .entry{border-radius:9px}
+.guide .entry:focus-visible{outline-offset:-2px}
+@media screen and (max-width:680px){.guide .description{line-height:1.65}.guide .mapKey{font-size:13px}}
+

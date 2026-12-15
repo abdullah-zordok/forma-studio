@@ -1,0 +1,106 @@
+.compareModes{display:flex;align-items:center;gap:8px}
+.compareModes .primary,.compareModes .outline{width:auto;min-height:44px;padding-inline:16px}
+.trip{display:grid;grid-template-columns:minmax(290px,1fr) 2fr;gap:4%;margin:25px 0 55px;align-items:start}
+.tripForm{padding:24px;background:#edf4fa;border-radius:20px}
+.tripForm h2{font-size:25px;line-height:1.3;margin:0 0 8px}
+.tripForm p{font-size:15px;margin:0 0 18px;color:#405766}
+.tripFields{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.tripFields label{display:grid;gap:5px;font-weight:650;min-width:0}
+.tripFields input{border:1px solid #b9cada;min-width:0;width:100%;background:#fff;border-radius:9px;font:inherit;font-size:22px;padding:7px 12px;height:52px;color:#182536}
+.tripFields [aria-invalid=true]{border:2px solid #ae3619}
+.tripErrors{color:#9a2810;font-size:14px}
+.tripErrors:not(:empty){margin-top:12px}
+.tripForm button{padding:0;color:#0056bd;min-height:44px;background:none;font-weight:700}
+.tripForm p.tripRule{border-top:1px solid #ccdae5;padding-top:14px;margin:5px 0 0;font-size:13px}
+.tripKey,.tripNumbers,.tripDetail,.peekLine{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tripKey{font-size:18px;padding:4px 0 18px}
+.tripKey>span:before{content:"";display:inline-block;height:17px;vertical-align:middle;border-inline-start:3px solid #132634;margin-inline-end:8px}
+.tripKey b{font-size:25px;margin-inline-start:5px}
+.tripKey small,.tripDetail{font-size:14px;color:#435c72}
+.tripRow{border-top:1px solid #d6e0e9;padding:20px 0;display:grid;grid-template-columns:190px 1fr;align-items:center;gap:22px}
+.tripView{display:flex;gap:9px;padding:0;justify-content:start;text-align:start;font-size:18px}
+.tripView .thumb,dialog>.thumb{width:88px;height:100px;background:#f1f5f8;border-radius:14px;flex:none}
+dialog>.thumb{margin:auto;width:132px;height:132px}
+.tripView small{display:block;color:#0057c4;font-size:14px}
+.tripNumbers{font-size:16px}
+.tripNumbers b{color:#006451;background:#e3f6ef;padding:4px 9px;border-radius:7px;font-size:14px}
+.tripNumbers.shortage b{color:#9d2f18;background:#ffebe6}
+.tripNumbers.exact b{background:#e7f1ff;color:#004cb9}
+.tripTrack{height:15px;background:#e5ecf3;margin:15px 0;border-radius:4px;position:relative}
+.tripTrack:after{content:"";height:calc(100% + 12px);width:3px;background:#132634;position:absolute;top:-6px;inset-inline-start:clamp(0px,calc(var(--tripNeed) - 1.5px),calc(100% - 3px))}
+.tripTrack i{display:block;height:100%;border-radius:4px;background:#0057db}
+.tripTrack.shortage i{background:#bf4931}
+.tripTrack.surplus i{background:#00816c}
+.tripDetail{flex-wrap:wrap}
+.peekLine{padding:8px 0;border-top:1px solid #dce4ed;font-size:14px}
+.peekLine span{text-align:end}
+.trip :focus-visible{outline:2px solid #0057db;outline-offset:2px}
+@media(max-width:1080px){
+.tripRow{grid-template-columns:110px 1fr;gap:10px}
+.tripView{display:block;font-size:16px}
+.tripView .thumb{width:68px;height:68px}
+}
+@media(max-width:900px){
+.trip{display:flex;flex-direction:column;gap:14px}
+.trip>*{width:100%}
+.tripForm{padding:14px}
+.tripFields{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tripForm p{margin:0 0 8px}
+.tripForm button{float:inline-end;margin-inline-start:10px}
+.tripForm p.tripRule{border:0;padding-top:5px}
+.tripRow{grid-template-columns:150px 1fr;padding:13px 0}
+.tripView{display:flex;font-size:15px}
+.tripKey{padding:0 0 10px}
+}
+@media(max-width:570px){
+.compareModes{width:100%}
+.compareModes button{flex:1;min-width:0;font-size:13px;padding-inline:5px}
+.trip{margin-top:12px;gap:10px}
+.tripForm h2{font-size:18px}
+.tripForm p{font-size:12px}
+.tripForm p.tripRule{font-size:11px}
+.tripForm button{font-size:12px}
+.tripFields label{font-size:12px;gap:3px}
+.tripFields input{font-size:17px;padding:4px;height:44px;text-align:center}
+.tripRow{grid-template-columns:73px 1fr;gap:9px;padding:9px 0}
+.tripView{display:block;text-align:center;font-size:13px}
+.tripView .thumb{width:52px;height:49px;margin:auto}
+.tripView small,.tripKey small,.tripDetail{font-size:11px}
+.tripNumbers,.tripNumbers b{font-size:12px}
+.tripNumbers b{padding:3px 5px}
+.tripTrack{height:10px;margin:10px 0}
+.tripDetail{gap:2px}
+.tripKey{font-size:14px;padding-bottom:6px}
+.tripKey b{font-size:17px}
+}
+
+.tripHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 16px}
+.tripHead h1{font-size:clamp(22px,3vw,34px);margin:0}
+.tripHead .outline{width:auto;min-height:44px;padding-inline:16px}
+.tripHead+.compareTools .compareModes{display:none}
+.tripFields input{margin:0}
+.tripRule summary{min-height:44px;line-height:44px;cursor:pointer;color:#23517d;font-size:14px}
+.tripRule p{margin:0;font-size:13px}
+.tripRule summary:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+@media(max-width:570px){
+.tripHead{margin:9px 0}
+.tripHead .outline{padding-inline:10px;font-size:13px}
+.tripForm{padding:10px 12px 4px;border-radius:14px}
+.tripForm h2{font-size:16px;margin-bottom:5px}
+.tripForm>p{display:none}
+.tripForm button,.tripRule summary{font-size:12px}
+.tripFields input{margin:0}
+.tripView small{line-height:1.2}
+.tripDetail{line-height:1.4}
+.tripRow{padding-block:7px}
+.tripRule p{margin-bottom:8px}
+.tripRule summary{line-height:1.4;padding-top:13px}
+.tripKey{padding-bottom:4px}
+.tripHead+.compareTools .choices button{min-height:44px;height:44px}
+}
+.tripHead .outline{flex:none;max-width:46%}
+.tripHead h1{font-size:clamp(20px,3vw,34px)}
+@media(max-width:570px){
+ .tripForm>p{display:block;line-height:1.4;font-size:12px;margin-bottom:5px}
+ .tripForm h2{margin-bottom:3px}
+}

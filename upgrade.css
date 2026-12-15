@@ -1,0 +1,96 @@
+.upEntry,.upFlow,.upKey,.upTotal,.upLine,.upRows button{display:flex;align-items:center;gap:12px}
+.upEntry{margin:0 0 16px;font-size:14px;color:#405369}
+.upEntry .primary{min-height:44px;width:auto;padding:0 18px}
+.upTitle{margin-bottom:15px}
+.upTitle h1{font-size:clamp(22px,3vw,36px);margin:0}
+.upFlow{border-block:1px solid #d9e2eb;padding:12px 0;justify-content:center;margin-bottom:20px}
+.upFlow div{flex:1;min-width:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.upFlow div:last-child{text-align:end}
+.upFlow small,.upTotal small,.upInventory>small{display:block;font-size:13px;font-weight:500;color:#476077}
+.upFlow .outline,.upTitle .outline{width:auto;min-height:44px;padding:0 14px}
+.upGrid{display:grid;grid-template-columns:1.3fr 1fr;gap:4%;align-items:start}
+.upGrid>*{min-width:0}
+.upMap{position:sticky;top:12px}
+.upTotal{background:#eaf3ff;padding:16px 20px;border-radius:16px 16px 0 0;justify-content:space-between;font-size:21px;font-weight:700}
+.upTotal strong{display:block;color:#0054cf;font-size:clamp(25px,3vw,38px)}
+.upPlot{background:#edf2f6;padding:6% 4%;overflow:hidden}
+.upPlot .drawing{max-width:100%;margin:auto}
+.upPlot .piece{outline:2px solid #0060ed;outline-offset:2px;border-radius:4px}
+.upPlot .piece:after{content:"+";position:absolute;top:-8px;left:-7px;background:#0057df;color:white;width:19px;height:19px;text-align:center;font:700 16px/19px Arial;border-radius:50%;z-index:9}
+.upPlot [data-kind=keep]{outline-color:#007263}
+.upPlot [data-kind=keep]:after{content:"✓";background:#007263;font-size:13px}
+.upPlot [data-kind=mix]{outline-style:dashed}
+.upPlot [data-kind=mix]:after{content:"±"}
+.upKey{justify-content:center;background:#edf2f6;border-radius:0 0 16px 16px;padding:12px;color:#004ebb;font-weight:700}
+.upKey span:nth-child(2),.upRows [aria-pressed=true] small{color:#006858}
+.upMap p,.upInventory p{color:#455d74;font-size:14px;overflow-wrap:anywhere}
+.upInventory h2{font-size:19px;margin:0}
+.upInventory .link{min-height:44px;color:#0055c8}
+.upRows{margin-bottom:14px}
+.upRows button,.upLine{width:100%;min-height:52px;text-align:start;border-bottom:1px solid #dce4ed;font-size:15px;padding:8px 4px;font-weight:600;overflow-wrap:anywhere}
+.upRows button:hover{background:#f2f7fd}
+.upRows i{height:21px;width:21px;flex:none;line-height:21px;text-align:center;border:1px solid #91a6b9;border-radius:6px;font-style:normal}
+.upRows [aria-pressed=true] i{background:#0057df;color:white;border:0}
+.upRows small{margin-inline-start:auto;color:#53687c;font-size:13px}
+.upLine{justify-content:space-between}
+.upLine bdi:last-child{white-space:nowrap;color:#0052c2}
+@media(max-width:900px){.upGrid{grid-template-columns:1fr 1fr;gap:20px}.upRows button{gap:6px;font-size:14px}}
+@media(max-width:700px){
+.upGrid{display:block}.upEntry{font-size:12px;gap:8px}.upEntry .primary{padding:4px 10px;flex:none}
+.upFlow{margin-bottom:10px;padding:7px 0;gap:4px}.upFlow div{font-size:14px}
+.upMap{position:static}.upTitle{margin-bottom:8px}
+.upTotal{padding:8px 12px;font-size:16px;gap:6px}.upTotal small{font-size:12px}
+.upPlot{padding:20px 14px}.upKey{padding:6px;font-size:13px}
+.upMap p{font-size:12px;margin:8px 0}.upInventory h2{font-size:16px}
+.upRows button,.upLine{min-height:46px;font-size:13px}.upRows small{font-size:12px}
+.upRows{margin-bottom:6px}
+}
+
+.upgrade{padding:20px 0 36px}
+.upgrade .upFlow .outline,.upgrade .upTitle .outline{flex:none}
+.upJump,.upSum{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.upJump{background:#eaf3ff;color:#064eae;padding:0 20px;min-height:44px;width:100%;font-size:15px;gap:12px;border-top:1px solid #d1e3fa;border-radius:0;text-align:start}
+.upJump span:last-child{white-space:nowrap}
+.upJump:hover{background:#deecff}
+.upSum{padding:10px 4px;color:#0047b0}
+.upRows button{border-radius:0}
+#upList{scroll-margin-top:15px}
+.upgrade button:focus-visible,#upList:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:700px){
+.upgrade{padding-top:12px}
+.upJump{padding:0 12px;font-size:13px}
+.upgrade .upTitle .outline,.upgrade .upFlow .outline{font-size:12px;padding:0 10px}
+.upgrade .upTitle h1{font-size:21px}
+.upFlow div{font-size:13px}
+}
+
+.auditLink{display:block;width:100%;min-height:44px;background:#eaf3ff;color:#004fbf;font-size:14px;font-weight:700;border-radius:0}
+.auditLink:hover{background:#d4e8ff}
+.targetCheck{padding-bottom:12px;border-bottom:1px solid #d6e4ed;margin-bottom:8px;scroll-margin-top:12px}
+.targetCheck:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.targetCheck .outline,.repairQuote .primary{flex:none;min-height:44px;padding:0 14px;width:auto}
+.targetCheck small{font-size:14px;color:#334d66}
+.findings button{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border-radius:9px;padding:8px 11px;font-size:14px;font-weight:650;min-height:44px;margin-top:6px;text-align:start}
+.findings button[aria-pressed=true]{outline:2px solid currentColor}
+.findings .hard{color:#972614;background:#ffebe9}
+.findings .soft{color:#174c80;background:#edf4fc}
+.findings span{font-size:18px}
+.upPlot .piece[data-flag=hard]{box-shadow:0 0 0 5px #bd392d}
+.upPlot .piece[data-flag=soft]{box-shadow:0 0 0 5px #14609f}
+.upPlot .piece[data-flag=soft]:before,.upPlot .piece[data-flag=hard]:before{content:"!";position:absolute;right:-9px;bottom:-8px;border-radius:50%;background:#aa241b;color:white;width:19px;text-align:center;font:bold 15px/19px Arial;z-index:9}
+.upPlot .piece[data-flag=soft]:before{background:#164568}
+.repairPanel{margin-top:10px;font-size:14px}
+.repairQuote{border:1px solid #becfde;border-radius:10px;padding:12px;display:grid;gap:7px;margin:8px 0}
+.repairQuote strong{font-size:17px}
+.quotePrice{color:#0057cb;font-weight:700;font-size:16px}
+.repairQuote .primary{justify-self:start}
+@media(max-width:700px){.targetCheck h2{font-size:18px}.targetCheck small{font-size:13px}.findings button{font-size:13px}.upMap .auditLink{border-top:1px solid #c7dbf4}}
+
+
+.budgetFlag{border-inline-start:3px solid #ad2a1c;color:#8e2218;background:#ffebe9;padding:6px 10px;font-size:14px;font-weight:700;margin-bottom:14px}
+.upgrade .upPlot:has(.budgetFlag){padding-top:10px;padding-bottom:16px}
+.quotePrice span{display:inline-block;white-space:nowrap}
+.upgrade .upMap{position:static}
+@media(min-width:901px) and (min-height:850px){.upgrade .upMap{position:sticky}}
+@media(max-width:700px){.budgetFlag{font-size:13px}.upgrade .upPlot:has(.budgetFlag){padding-block:6px 12px}.upgrade .upKey{padding-block:4px}}
+

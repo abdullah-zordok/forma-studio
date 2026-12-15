@@ -1,0 +1,329 @@
+import * as workspace from './workspace-ui'
+import * as trip from './trip'
+import '@fontsource-variable/cairo'
+import '@fontsource-variable/space-grotesk'
+import './style.css'
+import {screen,lift,frames,panel} from './domain.ts'
+import * as displays from './frame-ui'
+import * as planner from './planner'
+import {sizes,watts} from './desk.ts'
+import {illustration} from './accessories'
+import {editions,goalValid,suggest,uses,savedValid,type Saved,type Goal} from './domain.ts'
+import {createElement, ShoppingBag,Search,Globe,ArrowLeft,ArrowRight,ChevronLeft,ChevronRight, RotateCcw,ZoomIn,Layers,SlidersHorizontal,Check,X,Plus,Minus,Share2,Printer,Download,Headphones,Box,Columns2,MoveHorizontal,Info, List,Rotate3d} from 'lucide'
+import {devices,extras,price,stock,total,check,change,valid,fresh,grams,type Kit} from './domain.ts'
+import {colors} from './model'
+import * as view from './viewer'
+const app=document.querySelector<HTMLElement>('#app')!,dialog=document.querySelector('dialog')!
+const clean=({d,c,p,a,q}:Kit):Kit=>({d,c,p,a,q})
+let k=fresh(),cart:Kit|null=null,en=false,storage=true,undo:Kit|null=null,notice='',diff=false,filter=-1
+let saved:Saved[]=[],goal:Goal|null=null,compatible=false,compareIds=[...editions]
+const safe=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const key='forma-1'
+try{
+ const s=JSON.parse(localStorage.getItem(key)||'null')
+ if(s?.v===1||s?.v===2){
+ if(goalValid(s.goal))goal=s.goal
+ if(Array.isArray(s.saved))saved=s.saved.filter(savedValid).map((v:Saved)=>({name:v.name,kit:clean(v.kit),goal:v.goal}))
+ if(valid(s.k))k=clean(s.k);if(valid(s.cart)&&stock(s.cart))cart=clean(s.cart);en=s.en===true}
+}catch{storage=false}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify({v:2,en,k,cart,saved,goal}));storage=true}catch{storage=false}
+}
+const t=(ar:string,eng:string)=>en?eng:ar
+const num=(v:number)=>v.toLocaleString(t('ar-SA-u-nu-latn','en-US'))
+const money=(v:number)=>'<bdi>'+num(v)+' '+t('ر.س','SAR')+'</bdi>'
+const icon=(i:typeof Search)=>createElement(i,{width:20,height:20,'stroke-width':1.75}).outerHTML
+const arrow=()=>icon(en?ArrowRight:ArrowLeft)
+const B=(action:string,text:string,cls='',label='')=>`<button data-a="${action}" class="${cls}" ${label?'aria-label="'+label+'" title="'+label+'"':''}>${text}</button>`
+const I=(action:string,i:typeof Search,label:string,cls='')=>B(action,icon(i),'icon '+cls,label)
+const D=()=>devices[k.d]
+const path=()=>location.pathname.split('/')[1]
+const finish=()=>[t('فضي','Silver'),t('جرافيت','Graphite'),t('أزرق','Blue')]
+const pads=()=>[t('جلد صناعي','Vegan leather'),t('نسيج شبكي','Mesh fabric')]
+const type=(i:number)=>i===10?t('زوج مكبّرات مكتبية','Desk speaker pair'):[t('سماعات رأس لاسلكية','Wireless headphones'),t('مكبّر محمول','Portable speaker'),t('لوحة مفاتيح','Keyboard'),t('فأرة لاسلكية','Wireless mouse'),t('شاحن بأربعة مخارج','Four-port charger'),t('شاشة مكتبية','Monitor')][devices[i].kind]
+const partNames=()=>k.d===7?[t('مؤشر الطاقة','Power indicator'),t('مخارج الشحن','Charging outputs')]:k.d===5?[t('عجلة التمرير','Scroll wheel'),t('منفذ الشحن','Charging port')]:[t('أدوات التحكم','Controls'),t('منفذ الشحن','Charging port'),t('الوسادات','Cushions')].slice(0,D().kind?2:3)
+const caps:()=>Record<string,string>=()=>({output:t('شحن أجهزة','Power output'),audio:t('صوت رقمي','Digital audio'),hires:t('صوت عالي الدقة','Hi-res audio'),data:t('نقل بيانات','Data transfer'),charge:t('شحن','Charging')})
+function specs(i:number){
+ if(screen(i))return displays.frameSpecs(i)
+ if(i===2||i===10){
+ const duo=i===10
+ return [[t('التكوين','Format'),duo?t('زوج مكتبي','Desktop pair'):t('محمول','Portable')],[t('الوزن الإجمالي','Total weight'),grams(devices[i].weight)+t(' جم',' g')],[t('البطارية','Battery'),duo?t('دون بطارية','No battery'):'18 h'],[t('أبعاد الوحدة بالسم','Each unit in cm'),'<bdi dir="ltr">'+sizes[i].join(' × ')+'</bdi>'],[t('القدرة','Power'),duo?'2 × 12 W':'18 W'],[t('المنافذ','Ports'),duo?'USB-C · AUX 3.5 mm · LINK':'USB-C'],[t('التزامن','Pairing'),duo?t('لاسلكي بين الجانبين','Wireless L/R sync'):'—'],[t('سعر المجموعة','Set price'),money(devices[i].price)]]
+ }
+ const d=devices[i]
+ return [[t('الوزن','Weight'),num(grams(d.weight))+t(' جم',' g')],[t('البطارية','Battery'),d.battery===null?t('غير متوفر','Unknown'):num(d.battery)+t(' ساعة',' h')],[t('الأبعاد بالسم','Size in cm'),'<bdi dir="ltr">'+sizes[i].join(' × ')+'</bdi>'],[t('القدرة','Power'),(i===7?45:watts[i])+' W'],[t('المنفذ','Port'),i===7?'4 × USB-C':'USB-C'],[t('الوظائف','Capabilities'),d.ports.map(x=>caps()[x]).join(' / ')],[t('السعر الأساسي','Base price'),money(d.price)]]
+}
+const thumbnail=(i:number,c=0,p=0)=>i===10?displays.pulseThumb(c):screen(i)?displays.frameThumb({...fresh(),d:i,c}):`<div class="thumb" data-model="${i},${c},${p}"></div>`
+function thumbs(scope:Element){
+ scope.querySelectorAll<HTMLElement>('[data-model]').forEach(el=>{
+ const [i,c,p]=el.dataset.model!.split(',').map(Number);view.draw(el,devices[i].kind,c,p,true,i===4,i===6)})
+}
+function select(i:number){
+ if(i===k.d)return
+ const next=change(k,i),lost=k.a.filter(x=>!next.a.includes(x))
+ if(lost.length){undo=k;notice=lost.map(x=>extras[x].name).join(', ')+t(' — أُزيل لعدم توافقه مع الإصدار الجديد',' removed due to model or function mismatch')}
+ k=next;view.reset();displays.face()
+}
+function route(){
+ if(dialog.open)dialog.close()
+ compareIds=trip.restored(compareIds)
+ const id=devices.findIndex(x=>x.id===location.pathname.split('/')[2])
+ if(path()==='device'&&id>=0)select(id)
+ const code=new URLSearchParams(location.search).get('kit')
+ if(code)try{const config=JSON.parse(code);if(valid(config)){k=clean(config);goal=null};history.replaceState({},'',location.pathname)}catch{}
+ render()
+}
+function go(url:string){history.pushState(url.startsWith('/compare')&&location.pathname==='/compare'&&history.state?.workspace?{workspace:history.state.workspace}:url.startsWith('/compare')&&location.pathname==='/compare'&&history.state?.trip?{trip:{...history.state.trip,ids:compareIds}}:{},'',url);window.scrollTo(0,0);route()}
+function header(){
+ const nav=[['/',t('المعرض','Gallery')],['/device/frame24',t('الشاشات','Monitors')],['/customize',t('التخصيص','Customize')],['/compare',t('المقارنة','Compare')],['/kit',t('الباقة','Kit')],['/desk',t('جهّز مكتبك','Desk')]]
+ return `<header><div class="wrap bar">
+ ${B('go/','<img class="brandF" alt="" src="/brand/mark.svg" width="36" height="36">FORMA <span>Studio</span>','logo')}
+ <nav>${nav.map(([url,name])=>B('go'+url,name,(url.includes('frame')?screen(k.d)&&path()==='device':path()===url.slice(1))?'active':'')).join('')}</nav>
+ <div class="actions">${I('search',Search,t('بحث','Search'))}${B('lang',icon(Globe)+t('EN','عربي'))}${B('go/cart',icon(ShoppingBag)+(cart||planner.count()?'<sup>'+(cart?.q??planner.count())+'</sup>':''),'',t('السلة','Cart'))}</div></div></header>`
+}
+function stage(){
+ const names=partNames()
+ return `<section class="stage">
+ <div id="viewer" tabindex="0" role="group" aria-label="${D().name} · ${t('استخدم الأسهم للتدوير','Rotate with arrow keys')}">
+ ${names.map((n,i)=>B('point'+i,'<svg aria-hidden="true" width="1" height="1"><line/><circle r="4"/></svg><span>0'+(i+1)+'</span>','pin n'+i,n)).join('')}</div>
+ <div class="stageHead">${B('parts',icon(List)+t('دليل الأجزاء','Parts guide'),'pill')}
+ <span dir="ltr" class="index">0${k.d+1} <em>/ 10</em></span></div>
+ <div class="tools">${I('left',ChevronLeft,t('تدوير لليسار','Rotate left'))}${B('angles',icon(Rotate3d)+'360°')}${I('right',ChevronRight,t('تدوير لليمين','Rotate right'))}<i></i>${B('zoom',icon(ZoomIn)+'<span id="level">1×</span>','zoom',t('تبديل التكبير','Toggle zoom'))}${!D().kind?I('explode',Layers,t('تفكيك وتجميع','Explode or assemble'),view.separated()?'on':''):''}${I('resetView',RotateCcw,t('إعادة الزاوية','Reset view'))}</div>
+ <div class="hint">${view.flat?t('رسم مبسّط · التفاصيل في دليل الأجزاء','Flat view · Details in parts guide'):t('اسحب للتدوير · اضغط الرقم للتقريب','Drag to rotate · Select a number to zoom')}</div><aside hidden></aside></section>`
+}
+function options(){
+ return `<div class="options">
+ ${D().kind?'':`<div class="field">${t('الإصدار','Edition')}</div><div class="choices">${editions.map(i=>B('device'+i,devices[i].name,k.d===i?'sel':'')).join('')}</div>`}
+ <div class="field">${t('لون الهيكل','Finish')} <span> / &nbsp; ${finish()[k.c]}</span></div>
+ <div class="swatches">${colors.map((c,i)=>B('color'+i,'<i style="background:'+c+'">'+(i===k.c?icon(Check):'')+'</i>',k.c===i?'chosen':'',finish()[i])).join('')}</div>
+ ${D().kind?'':`<div class="field">${t('خامة الوسادات','Ear cushions')}</div><div class="choices">${pads().map((v,i)=>B('pad'+i,'<i class="texture t'+i+'"></i>'+v,i===k.p?'sel':'')).join('')}</div>`}
+ </div>`
+}
+function home(){
+ const hero=k.d===10?displays.pulseHome(k,options()):screen(k.d)?displays.frameHome(k,options().replace('<div class="options">','').replace(/<\/div>\s*$/,'')):`<div class="studio">${stage()}<section class="panel">
+ <div class="line eyebrow"><span>${type(k.d)} · ${t('تجريبي','Demo')}</span>${B('specs',icon(Info)+t('المواصفات','Specs'),'link')}</div>
+ <h1 dir="ltr">${D().name}</h1>
+ <div class="line pricing"><strong>${money(price(k))}</strong><small>${stock(k)?t('متوفر','In stock'):t('نفد المخزون','Sold out')}</small></div>
+ ${k.d===2?B('open10','Pulse Duo · '+t('زوج مكتبي','Desktop pair')+arrow(),'link'):''}${options()}
+ <div class="buy">${B(stock(k)?'go/kit':'stock',t('كوّن باقتك','Build your kit')+arrow(),'primary')}${B('go/compare',icon(Columns2)+t('قارن','Compare'),'outline')}</div>
+ ${B('box',icon(Box)+t('ماذا في العلبة؟','What’s in the box?'),'more')}</section></div>
+ `
+ return hero+`<section class="gallery"><div class="line"><h2>${t('استكشف الأجهزة','Explore devices')}</h2><div class="galleryLinks">${displays.discover()}${B('search',icon(SlidersHorizontal)+t('الفئات','Categories'),'link')}</div></div>
+ <div class="rail">${[0,1,2,10,3,4,5,6,7,8,9].map(i=>B('open'+i,thumbnail(i,[0,1,2,0,2,2,1,0,0,1,2][i])+'<span><bdi>'+devices[i].name+'</bdi><small>'+type(i)+'</small></span>'+arrow(),i===k.d?'current':'')).join('')}</div></section>`
+}
+function heading(title:string){return '<div class="heading">'+I('go/',en?ArrowLeft:ArrowRight,t('رجوع للمعرض','Back to gallery'))+'<h1>'+title+'</h1></div>'}
+function compare(){
+ if(screen(k.d)&&workspace.active())return workspace.page()
+ if(!screen(k.d)&&D().kind&&D().kind!==2&&D().kind!==1)return heading(t('المقارنة','Compare'))+'<p>'+t('لا يوجد إصدار آخر في هذه الفئة.','No other edition in this category.')+'</p>'+B('open0',t('عرض السماعات','See headphones'),'outline')
+ const group=screen(k.d)?frames:D().kind===1?[2,10]:D().kind===2?[3,6]:editions
+ const ids=group.length===2?group:compareIds
+ const arc=group===editions,planning=arc&&trip.active()
+ return (planning?'<div class="tripHead"><h1>'+t('مدة الاستماع','Listening time')+'</h1>'+B('go/compare',t('المواصفات','Specifications'),'outline')+'</div>':heading(t('مقارنة الإصدارات','Compare editions')))+`<div class="compareTools"><div class="choices">${group.length===2?group.map(i=>B('open'+i,devices[i].name)).join(''):group.map(i=>B('pick'+i,(ids.includes(i)?icon(Check):icon(Plus))+devices[i].name,ids.includes(i)?'sel':'')).join('')}</div>
+ <div class="compareModes">${screen(k.d)?B('go/compare?view=workspace',t('مساحة العمل','Workspace size'),'primary'):''}${arc&&!planning?B('go/compare?view=trip',t('خطّط للاستماع','Plan listening'),'primary'):''}
+ ${planning?'':B('diff',(diff?icon(Check):icon(Columns2))+t('الاختلافات فقط','Differences only'),'outline '+(diff?'sel':''))}</div></div>`+(planning?trip.page(ids,thumbnail):`
+ <div class="tableWrap"><table class="triple"><thead><tr><th>${t('الخاصية','Feature')}</th>${ids.map(i=>'<th>'+thumbnail(i,group.indexOf(i))+'<bdi>'+devices[i].name+'</bdi></th>').join('')}</tr></thead><tbody>
+ ${specs(ids[0]).map(([label],i)=>{const values=ids.map(d=>specs(d)[i][1]);return diff&&new Set(values).size===1?'':'<tr><th>'+(label==='Capabilities'?'Supports':label)+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('')}
+ <tr><th></th>${ids.map(i=>'<td>'+B('open'+i,t('تخصيص','Customize'),'outline')+B('kit'+i,t('كوّن باقة','Build kit'),'primary')+'</td>').join('')}</tr></tbody></table></div>`)
+}
+const reason=(i:number)=>({included:t('مضمّن في العلبة','Included'),model:t('لا يناسب هذا الطراز','Model mismatch'),plug:t('الموصل مختلف','Connector mismatch'),unknown:t('معلومات الوظيفة ناقصة','Function unknown'),function:t('المنفذ لا يدعم ','Port does not support ')+caps()[extras[i].cap!],ok:t('متوافق','Compatible')})[check(k.d,i)]
+function accessory(i:number){
+ const x=extras[i],ok=check(k.d,i)==='ok',chosen=k.a.includes(i)
+ return B('add'+i,illustration(i)+'<span><bdi>'+x.name+'</bdi><small>'+[x.plug,x.cap&&caps()[x.cap],reason(i)].filter(Boolean).join(' · ')+'</small></span>'+(i===2?'':money(x.price))+icon(chosen?Check:ok?Plus:Info),'extra '+(chosen?'sel':''))
+}
+function summary(v:Kit){
+ return `<section class="summary">${screen(v.d)?displays.frameThumb(v):thumbnail(v.d,v.c,v.p)}<h2>${devices[v.d].name}</h2>
+ <p>${finish()[v.c]} ${devices[v.d].kind?'':' / '+pads()[v.p]}</p>
+ <div class="line">${v.d===10?t('الزوج','Pair'):t('الجهاز','Device')}${money(price(v))}</div>
+ ${v.a.map(i=>'<div class="line">'+extras[i].name+money(extras[i].price)+'</div>').join('')}
+ <div class="line">${v.d===10?t('عدد الأزواج','Pairs'):t('الكمية','Quantity')}<div class="qty">${I('minus',Minus,t('تقليل','Decrease'))}${v.q}${I('plus',Plus,t('زيادة','Increase'))}</div></div>
+ <div class="line sum">${t('الإجمالي','Total')}${money(total(v))}</div></section>`
+}
+const useNames=()=>[t('عمل','Work'),t('سفر','Travel'),t('موسيقى','Music')]
+let draft:Goal={use:'travel',limit:900},alias=''
+const read=(id:string)=>(document.getElementById(id) as HTMLInputElement)?.value.trim()||''
+function advisor(){
+ modal(t('مساعد الباقة','Kit assistant'),`<form id="advisor"><label>${t('الاستخدام','Use case')}<select id="use">${uses.map((u,i)=>'<option value="'+u+'" '+(draft.use===u?'selected':'')+'>'+useNames()[i]+'</option>').join('')}</select></label>
+ <label>${t('الميزانية بالريال','Budget in SAR')}<input id="limit" inputmode="numeric" value="${draft.limit}"></label>
+ ${B('recommend',t('اعرض الاقتراح','Find a kit'),'primary')}<div role="status" id="offer"></div></form>`)
+}
+function offer(){
+ const node=document.getElementById('offer')!
+ const limit=Number(read('limit').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))
+ const use=read('use') as Goal['use']
+ if(!goalValid({use,limit})){node.textContent=t('أدخل عددًا صحيحًا من 1 إلى 99,999','Use a whole number from 1 to 99,999');return}
+ draft={use,limit}
+ const {best,over}=suggest(draft)
+ const why=[
+ t('لوحة للعمل المكتبي تدعم نقل البيانات.','A keyboard with data support for desk work.'),
+ t('أخف سماعة في المعرض بوزن 178 جم.','Our lightest headphones at 178 g.'),
+ best.d===2?t('مكبّر للاستماع اللاسلكي بسعر أقل من السماعات.','A wireless speaker costs less than the headphones.'):best.d===1?t('يدعم صوتًا عالي الدقة مع كابل الاستوديو.','Hi-res audio with the studio cable.'):t('سماعة تدعم الصوت الرقمي.','Headphones with digital audio.')
+ ][uses.indexOf(use)]
+ node.innerHTML='<div class="line">'+thumbnail(best.d)+'<bdi>'+[devices[best.d].name,...best.a.map(i=>extras[i].name)].join(' + ')+'</bdi>'+money(total(best))+'</div><p>'+why+' '+(best.a.length?t('الملحق متوافق ومحتسب في الإجمالي.','Compatible accessory included in total.'):t('مع كابل الشحن المضمّن فقط.','Only the bundled charging cable.'))+'</p>'+
+ (over?'<p class="alert">'+t('لا توجد باقة لهذا الاستخدام ضمن الميزانية. ارفع الحد بمقدار ','No kit fits this use. Increase your limit by ')+money(over)+'</p>'+B('raise',t('رفع الميزانية إلى ','Raise budget to ')+money(total(best)),'outline'):B('apply',t('اعتماد الباقة · المتبقي ','Use kit · Remaining ')+money(limit-total(best)),'primary'))
+ thumbs(node)
+}
+function library(){
+ modal(t('باقاتي','Saved kits'),saved.length?saved.map((v,i)=>'<div class="stored">'+B('load:'+i,'<span><bdi>'+safe(v.name)+'</bdi><small>'+devices[v.kit.d].name+' · '+money(total(v.kit))+'</small></span>'+arrow(),'extra')+I('erase:'+i,X,t('حذف','Delete'))+'</div>').join(''):'<p>'+t('لا توجد باقات مسماة بعد.','No named kits yet.')+'</p>')
+}
+function nameKit(){
+ modal(t('حفظ باقة باسم','Save named kit'),'<form id="naming"><label>'+t('اسم الباقة','Kit name')+'<input id="alias" maxlength="36" value="'+safe(alias)+'"></label><div role="status"></div>'+B('store',t('حفظ محليًا','Save locally'),'primary')+'</form>')
+ dialog.querySelector('input')?.select()
+}
+function commitName(replace=false){
+ const name=read('alias')
+ if(!name){dialog.querySelector('[role=status]')!.textContent=t('اكتب اسمًا','Enter a name');return}
+ const i=saved.findIndex(v=>v.name===name)
+ if(i>=0&&!replace){
+ dialog.querySelector('[role=status]')!.innerHTML='<p>'+t('الاسم موجود. غيّر الاسم لحفظ نسخة أو أكّد التحديث.','Name in use. Change the name for a copy or confirm update.')+'</p>'+B('replace',t('تحديث الباقة','Update kit'),'outline')
+ return
+ }
+ alias=name
+ const v={name,kit:structuredClone(k),goal}
+ if(i>=0)saved[i]=v;else saved.push(v)
+ dialog.close();notice=t('حُفظت الباقة · ','Saved · ')+safe(name);render()
+}
+function kit(){
+ const sorted=extras.map((_,i)=>i).sort((a,b)=>Number(check(k.d,b)==='ok')-Number(check(k.d,a)==='ok'))
+ const over=goal&&total(k)>goal.limit
+ return heading(t('كوّن باقتك','Build your kit'))+`<div class="kitActions">${B('advisor',icon(SlidersHorizontal)+t('مساعد الباقة','Kit assistant'),'outline')}${B('library',icon(Box)+t('باقاتي','Saved kits')+' ('+saved.length+')','outline')}</div>
+ <div class="split kit"><section>
+ <div class="line"><h2>${D().name}</h2>${B('go/customize',t('تعديل الخامة واللون','Edit materials'),'link')}</div>
+ <div class="choices models">${devices.map((d,i)=>B('device'+i,d.name,k.d===i?'sel':'')).join('')}</div>
+ <div class="line"><h2>${t('الملحقات','Accessories')}</h2>${B('compatible',(compatible?icon(Check):icon(SlidersHorizontal))+t('المتوافق فقط','Compatible only'),'link')}</div>
+ <div class="items">${sorted.filter(i=>!compatible||check(k.d,i)==='ok').map(accessory).join('')||'<p>'+t('لا توجد إضافات متوافقة. كابل الشحن في العلبة.','No compatible add-ons. Charging cable in the box.')+'</p>'}</div>
+ </section><div class="receipt">${summary(k)}
+ <div class="dock"><div class="dockTotal"><span>${t('الإجمالي','Total')}</span><strong>${money(total(k))}</strong></div>
+ ${B(stock(k)?'save':'stock',stock(k)?t('حفظ في السلة','Save to cart'):t('نفد المخزون','Sold out'),'primary')}
+ ${B(stock(k)?'name':'stock',t('حفظ باسم','Save as'),'outline')}
+ ${goal?'<div class="budget '+(over?'alert':'')+'">'+(over?t('تجاوز الميزانية بمقدار ','Over by ')+money(total(k)-goal.limit):t('ضمن الميزانية ','Within ')+money(goal.limit))+B('advisor',t('اقتراح','Review'),'link')+I('cancelGoal',X,t('إزالة الميزانية','Remove budget'))+'</div>':''}</div>
+ ${screen(k.d)?'<button class="more" data-d="framePreview">'+t('معاينة مكتب بالشاشة','Preview monitor desk')+'</button>':''}<button class="more" data-d="import">${icon(Plus)}${k.d===10?t('أضف الزوج إلى مكتبك','Add pair to desk'):t('أضف وحدة إلى مكتبك','Add one to your desk')}</button>${B('share',icon(Share2)+t('مشاركة التكوين','Share configuration'),'more')}</div></div>`
+}
+function basket(){
+ if(planner.count())return planner.receipt()
+ return heading(t('سلّة تجريبية','Demo cart'))+B('library',icon(Box)+t('باقاتي','Saved kits'),'outline')+(cart?`<div class="split">${summary(cart)}<div class="cartTools">${B('edit',t('تعديل الباقة','Edit kit'),'primary')}${B('print',icon(Printer)+t('طباعة الملخص','Print summary'),'outline')}${B('download',icon(Download)+t('تنزيل المواصفات','Download specs'),'outline')}${B('remove',t('إفراغ السلة','Clear cart'),'more')}</div></div>`:'<p>'+t('السلة فارغة','Your cart is empty')+'</p>'+B('go/kit',t('كوّن باقتك','Build your kit'),'primary'))
+}
+function render(){
+ const old=(document.activeElement as HTMLElement)?.dataset?.a
+ view.stop();save();document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl'
+ const page=path()
+ app.innerHTML=header()+'<main class="wrap">'+(!storage?t('التخزين غير متاح','Storage unavailable'):'')+(notice?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(page==='desk'?planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ const el=document.getElementById('viewer')
+ if(el){view.draw(el,D().kind,k.c,k.p,false,k.d===4,k.d===6);if(view.selected()>=0)part(view.selected(),false)}
+ app.querySelectorAll('button:is(.choices *, .swatches *, .extra)').forEach(b=>b.setAttribute('aria-pressed',String(b.matches('.sel,.chosen'))))
+ displays.bindFrame(render);thumbs(app);trip.bind(compareIds);workspace.bind();if(page==='desk')planner.bind(render)
+ if(old)app.querySelector<HTMLElement>('[data-a="'+old+'"]')?.focus({preventScroll:true})
+}
+
+function modal(title:string,content:string){
+ dialog.innerHTML='<div class="line"><h2>'+title+'</h2>'+I('close',X,t('إغلاق','Close'))+'</div>'+content
+ if(!dialog.open)dialog.showModal()
+}
+function search(){
+ modal(t('المعرض','Gallery'),'<input type="search" placeholder="'+t('ابحث باسم أو ميزة أو منفذ','Search device, feature or port')+'"><div class="filters">'+[t('الكل','All'),t('الصوت','Audio'),t('طرفيات','Peripherals'),t('ملحقات','Accessories'),t('شاشات','Displays')].map((v,i)=>B('filter'+i,v,i===filter+1?'sel':'')).join('')+'</div><div id="results"></div>')
+ const input=dialog.querySelector('input')!
+ input.focus()
+ const update=()=>{
+ const q=input.value.toLowerCase().trim()
+ dialog.querySelector('#results')!.innerHTML=(devices.map((d,i)=>(filter===-1||filter===(screen(i)?3:d.kind>=2?1:0))&&(d.name+type(i)+specs(i).flat().join(' ')).toLowerCase().includes(q)?B('open'+i,d.name+arrow(),'extra'):'').join('')+
+ extras.map((x,i)=>(filter===-1||filter===2)&&(x.name+x.plug+caps()[x.cap!]+[t('كابل','Cable'),t('كابل','Cable'),t('كابل','Cable'),t('حافظة','Case'),t('وسادات','Pads'),t('كابل','Cable'),t('كابل','Cable'),t('كابل','Cable'),t('قبضة','Grip'),t('حافظة','Sleeve'),t('حامل','Stand')][i]).toLowerCase().includes(q)?B('extra'+i,x.name+arrow(),'extra'):'').join(''))||'<p>'+t('لا توجد نتائج','No results')+'</p>'
+ }
+ input.oninput=update;update()
+}
+function part(i:number,focus=true){
+ view.target(i)
+ const aside=app.querySelector('aside')!
+ aside.hidden=false
+ aside.innerHTML='<div class="line"><b>0'+(i+1)+' · '+partNames()[i]+'</b>'+I('hide',X,t('إغلاق','Close'))+'</div>'+
+ [k.d===5?t('حرّك العجلة للتمرير واضغط للنقر الأوسط.','Scroll or press for middle click.'):k.d===7?t('يعرض حالة إمداد الطاقة.','Indicates power status.'):D().kind===2?t('مفاتيح التحكم في الصوت أعلى اللوحة','Media keys on the top row'):t('اضغط لضبط الصوت أو إيقاف التشغيل مؤقتًا.','Press to change volume or pause playback.'),(k.d===7?'<bdi>4 × USB-C · 45 W</bdi> · ':'<bdi>USB-C</bdi> · ')+D().ports.map(x=>caps()[x]).join(' / '),t('وسادات قابلة للفصل والتبديل.','Detachable, replaceable cushions.')][i]
+ if(focus)aside.querySelector('button')?.focus({preventScroll:true})
+}
+function handle(a:string,btn:HTMLElement){
+ const n=Number(a.match(/\d+$/)?.[0]),action=a.replace(/\d+$/,'')
+ if(a==='tripReset'){trip.reset(compareIds);return}
+ if(action==='peek'&&editions.includes(n)){
+ modal(devices[n].name,thumbnail(n,editions.indexOf(n))+'<p>'+t('للاطلاع فقط. تبقى باقتك دون تغيير.','Preview only. Your kit stays unchanged.')+'</p>'+specs(n).map(([label,v])=>'<div class="peekLine"><strong>'+label+'</strong><span>'+v+'</span></div>').join(''))
+ thumbs(dialog);return
+ }
+ if(a==='recommend'){offer();return}
+ if(a==='store'||a==='replace'){commitName(a==='replace');return}
+ if(dialog.open)dialog.close()
+ if(a.startsWith('load:')){const v=saved[Number(a.split(':')[1])];k=structuredClone(v.kit);alias=v.name;goal=v.goal;view.reset();notice='';undo=null;go('/kit');return}
+ if(a.startsWith('erase:')){modal(t('حذف هذه الباقة؟','Delete this kit?'),B('delete:'+a.split(':')[1],t('حذف','Delete'),'outline'));return}
+ if(a.startsWith('delete:')){saved.splice(Number(a.split(':')[1]),1);render();library();return}
+ if(a==='close')return
+ if(a==='lang'){en=!en;render();return}
+ if(a==='undo'&&undo){displays.face();k=undo;undo=null;notice='';if(path()==='device')history.replaceState({},'','/device/'+D().id);render();return}
+ notice='';undo=null
+ if((a==='save'||a==='name')&&goal&&total(k)>goal.limit){
+ modal(t('تجاوز الميزانية','Over budget'),'<p>'+t('تزيد الباقة عن الحد بمقدار ','Your kit exceeds the limit by ')+money(total(k)-goal.limit)+'</p>'+B('advisor',t('مراجعة الاقتراح','Review suggestion'),'primary')+B(a==='save'?'saveAnyway':'nameAnyway',t('متابعة رغم التجاوز','Continue over budget'),'more'));return}
+ if(a.startsWith('go')){if(a.includes('frame'))displays.face();go(a.slice(2));return}
+ if(['resetView','left','right','zoom','angle','hide'].includes(action)){
+ const aside=app.querySelector('aside')!
+ aside.hidden=true
+ if(a==='left'||a==='right')view.move(a==='left'?-.35:.35)
+ else if(a==='zoom')view.magnify()
+ else if(a==='hide'){view.target(-1);document.getElementById('viewer')?.focus()}
+ else{view.reset();app.querySelector('[data-a=explode]')?.classList.remove('on');if(action==='angle')view.move([.71,-.86,Math.PI][n])}
+ return
+ }
+ switch(action){
+ case 'library':library();return
+ case 'compatible':compatible=!compatible;break
+ case 'advisor':draft=goal??draft;advisor();return
+ case 'raise':draft={...draft,limit:total(suggest(draft).best)};advisor();offer();return
+ case 'apply':k=suggest(draft).best;goal=draft;alias='';view.reset();compatible=false;window.scrollTo(0,0);break
+ case 'cancelGoal':goal=null;break
+ case 'nameAnyway':case 'name':nameKit();return
+ case 'search':filter=-1;search();return
+ case 'filter':filter=n-1;search();return
+ case 'explode':btn.classList.toggle('on');view.explode(btn.classList.contains('on'));return
+ case 'angles':modal(t('زاوية العرض','Viewing angle'),[t('أمام','Front'),t('جانب','Side'),t('خلف','Rear')].map((l,i)=>B('angle'+i,l,'extra')).join(''));return
+ case 'parts':modal(t('دليل الأجزاء','Parts guide'),partNames().map((v,i)=>B('point'+i,'0'+(i+1)+' · '+v+arrow(),'extra')).join(''));return
+ case 'point':part(n);return
+ case 'specs':modal(D().name,specs(k.d).map(([x,y])=>'<p class="line">'+x+'<bdi>'+y+'</bdi></p>').join(''));return
+ case 'box':modal(t('ماذا في العلبة؟','In the box'),'<p>'+D().name+'</p>'+(screen(k.d)?'<p>'+t('قاعدة قياسية · كابل HDMI · سلك كهرباء','Standard base · HDMI cable · AC cord')+'</p>':k.d===10?'<p>'+t('مكبّران يسار ويمين · كابلان USB-C بطول 180 سم لكل منهما','Left and right speakers · Two 180 cm USB-C cables')+'</p>':k.d===7?'<p>'+t('سلك التغذية','Power cord')+'</p>':'<p>Link Power · USB-C</p>'));return
+ case 'open':displays.face();select(n);go('/device/'+D().id);return
+ case 'kit':select(n);go('/kit');return
+ case 'front':case 'back':displays.face(a==='back');break
+ case 'detail':displays.magnify();break
+ case 'previewFrame':modal(t('معاينة الاستبدال','Preview replacement'),displays.swapInfo(k,n));return
+ case 'ports':modal(t('المنافذ الخلفية','Rear connections'),'<p>'+displays.frameSpecs(k.d)[5][1]+'</p><p>'+t('مدخل AC مستقل للكهرباء. ينقل HDMI وDisplayPort الصورة.','Separate AC power input. HDMI and DisplayPort carry video.')+'</p>');return
+ case 'standard':case 'lift':k.a=a==='lift'?[lift]:[];break
+ case 'device':{const old=k;select(n);if(screen(old.d)&&screen(n)&&old.d!==n){undo=old;notice=t('تم تغيير الشاشة','Monitor changed')}}
+ if(path()==='device')history.replaceState({},'','/device/'+D().id);break
+ case 'color':k.c=n;break
+ case 'pad':k.p=n;break
+ case 'pick':
+ if(compareIds.includes(n)&&compareIds.length===2)notice=t('اختر إصدارين على الأقل.','Select at least two editions.')
+ else compareIds=editions.filter(i=>i===n?!compareIds.includes(i):compareIds.includes(i))
+ break
+ case 'diff':diff=!diff;break
+ case 'stock':modal(t('نفد المخزون','Sold out'),B('go/customize',t('اختر لونًا آخر','Choose another finish'),'outline'));return
+ case 'extra':go('/kit');modal(extras[n].name,accessory(n));return
+ case 'add':
+ if(check(k.d,n)!=='ok'){
+ const alt=extras.findIndex((x,i)=>check(k.d,i)==='ok'&&!k.a.includes(i)&&!!x.cap===!!extras[n].cap)
+ modal(extras[n].name,'<p>'+reason(n)+'</p>'+(alt<0||n===2?'':'<p>'+t('بديل متوافق','Compatible option')+'</p>'+accessory(alt)));return}
+ k.a=k.a.includes(n)?k.a.filter(i=>i!==n):[...k.a,n];break
+ case 'minus':case 'plus':{
+ const v=path()==='cart'?cart!:k;v.q=Math.max(1,Math.min(stock(v)||1,v.q+(a==='plus'?1:-1)));break}
+ case 'saveAnyway':case 'save':if(cart||planner.count()){modal(t('استبدال الباقة المحفوظة؟','Replace saved kit?'),B('confirm',t('حفظ','Save'),'primary'));return}
+ case 'confirm':planner.clearCart();cart=structuredClone(k);go('/cart');return
+ case 'edit':alias='';if(cart)k=structuredClone(cart);go('/kit');return
+ case 'remove':cart=null;break
+ case 'print':window.print();return
+ case 'download':if(cart){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob(['\ufeff',t('تجريبي','Demo'),' · ',devices[cart.d].name,'\n',finish()[cart.c],' ',devices[cart.d].kind?'':pads()[cart.p],'\n',specs(cart.d).map(row=>row.join(' — ')).join('\n').replace(/<[^>]+>/g,''),'\n',money(price(cart)).replace(/<[^>]+>/g,'')],{type:'text/plain;charset=utf-8'}));link.download='Forma.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}return
+ case 'share':modal(t('رابط الباقة','Kit link'),'<input readonly dir="ltr" value="'+location.origin+'/kit?kit='+encodeURIComponent(JSON.stringify(k))+'">');dialog.querySelector('input')?.select();return
+ case 'clear':modal(t('مسح التخصيص والسلة والباقات والمكاتب؟','Reset configuration, cart, kits and desks?'),B('wipe',t('تأكيد','Confirm'),'primary'));return
+ case 'wipe':planner.reset();alias='';draft={use:'travel',limit:900};saved=[];goal=null;compatible=false;compareIds=[...editions];k=fresh();cart=null;diff=false;view.reset();go('/');return
+ }
+ render()
+}
+dialog.oninput=()=>{const node=document.querySelector('#offer,#naming [role=status]');if(node)node.innerHTML=''}
+dialog.onsubmit=e=>{e.preventDefault();if(document.getElementById('advisor'))offer();else commitName()}
+document.onclick=e=>{const deskButton=(e.target as Element).closest<HTMLElement>('[data-d]')
+ if(deskButton){e.preventDefault();planner.command(deskButton.dataset.d!,{render,go,modal,kit:k,hasCart:!!cart,remove:()=>{cart=null;save()}});return}
+ const btn=(e.target as Element).closest<HTMLElement>('[data-a]');if(btn){e.preventDefault();handle(btn.dataset.a!,btn)}}
+window.onpopstate=route
+route()

@@ -1,0 +1,95 @@
+.stored.savedDesk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.moveLaunch{grid-column:1/-1;color:var(--blue);background:#e9f3ff;min-height:44px}
+.moveTop,.moveCaption,.sizeForm,.movePresets,.sizeInputs,.moveControls,.stepKeys,.moveFeedback,.moveDock,.moveRow{display:flex;align-items:center;gap:10px}
+.moveTop,.sizeForm,.moveCaption,.moveControls,.moveFeedback{justify-content:space-between}
+.transfer{padding-top:14px}
+.transfer h1{font-size:34px;line-height:1.3;letter-spacing:normal;overflow-wrap:anywhere}
+.transfer small{color:#536773;font-size:14px}
+.transfer .outline,.transfer .primary{flex:none;min-height:44px;width:auto;padding-inline:14px;gap:7px}
+.sizeForm{margin:18px 0;flex-wrap:wrap}
+.sizeInputs label{display:flex;align-items:center;gap:10px;margin:0;font-size:14px}
+.sizeInputs input{width:82px;height:44px;min-height:44px;margin:0;text-align:center;direction:ltr;padding:4px;font-size:16px}
+.transfer button[aria-pressed=true]:not(.pickPart){background:#eaf3ff;border-color:#357dea;color:#004ab8}
+.moveMsg:not(:empty){background:#fff0ed;color:#9b3317;padding:10px;border-radius:10px;margin-bottom:10px}
+.moveMaps,.moveParts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.transferPane{border:1px solid #c3d0db;border-radius:16px;overflow:hidden}
+.transferPane:last-child{border-color:#1565d6}
+.moveCaption{padding:12px 16px;font-size:15px}
+.moveCaption b{font-weight:600;color:#485960}
+.moveCaption:last-child span{color:#486070;font-size:14px}
+.transferPane:last-child strong{color:#004ec7}
+.transfer .piece.movePicked{outline:2px solid #0862e3;outline-offset:3px;z-index:3;border-radius:6px}
+.moveFeedback{padding:12px 16px;margin:16px 0;background:#eaf6f2;color:#006649;border-radius:12px}
+.moveFeedback small{display:block}
+.moveFeedback.hasIssue{background:#fff0ed;color:#8e3115}
+.moveFeedback .outline{background:white}
+.moveControls{padding:6px 0 12px;flex-wrap:wrap}
+.moveControls h2{font-size:21px}
+.stepKeys{gap:5px}
+.stepKeys bdi{margin-right:8px;font-weight:700}
+.stepKeys .outline{width:44px;padding:0}
+.transfer button:disabled{opacity:.45;cursor:default}
+.moveParts{row-gap:4px}
+.moveRow{border-block-start:1px solid var(--line);padding-inline:6px;gap:3px}
+.moveRow.currentPart{background:#edf5ff;border-radius:10px}
+.moveRow.missedPart{background:#fff2ef}
+.moveRow button{min-height:44px;padding:5px;font-size:14px}
+.moveRow .pickPart{flex:1;display:block;text-align:start;line-height:1.45;padding:9px 7px;overflow-wrap:anywhere}
+.moveRow small{display:block;font-size:13px}
+.moveRow .lockPart{width:44px}
+.omitPart,.moveRow>span{width:92px;text-align:center;font-size:13px}
+.omitPart{color:var(--blue)}
+.moveDock{position:sticky;bottom:0;background:white;padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid #d8e3e9;z-index:5}
+.moveDock strong{margin-inline-start:auto;font-size:16px}
+.moveSwitch{display:none}
+@media(max-width:1050px){
+ .sizeForm{gap:6px}
+ .moveMaps{gap:10px}
+ .moveParts{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:680px){
+ .transfer{padding-top:10px}
+ .transfer h1{font-size:24px}
+ .transfer .outline,.transfer .primary{font-size:13px;padding-inline:9px}
+ .transfer small{font-size:12px}
+ .moveTop .outline{padding-inline:8px}
+ .sizeForm{margin:10px 0}
+ .sizeInputs{align-items:flex-end;width:100%;gap:7px}
+ .sizeInputs label{display:block;flex:1;font-size:13px}
+ .sizeInputs input{display:block;width:100%;margin-top:4px}
+ .sizePresets,.movePresets{width:100%;gap:4px}
+ .movePresets .outline{flex:1;padding:0 3px;font-size:12px}
+ .moveMaps{grid-template-columns:minmax(0,1fr)}
+ .moveSwitch{display:flex;gap:6px;margin-block:6px}
+ .moveSwitch .outline{flex:1}
+ .transferPane:not(.visibleDesk){display:none}
+ .moveCaption{padding:8px 10px;font-size:14px}
+ .moveCaption:last-child span{font-size:13px}
+ .moveFeedback{margin:10px 0;padding:9px;flex-wrap:wrap;gap:4px}
+ .moveControls{gap:6px}
+ .moveControls h2{font-size:17px}
+ .stepKeys{width:100%;gap:3px}
+ .stepKeys bdi{margin-right:auto;font-size:13px}
+ .stepKeys .outline{padding:0}
+ .moveRow{padding:0}
+ .moveRow .pickPart{padding-inline:5px}
+ .moveRow .omitPart,.moveRow>span{width:73px;font-size:12px}
+ .moveDock{gap:6px;padding-block:8px}
+ .moveDock strong{font-size:13px;text-align:center}
+ .moveDock button{gap:3px}
+ .moveDock .primary svg{display:none}
+}
+
+.transfer.pendingMove .moveFeedback{display:none}
+.transfer.pendingMove .moveMaps,.transfer.pendingMove .moveParts,.transfer.pendingMove .stepKeys{opacity:.55}
+.transfer .pickPart:focus-visible{outline-offset:-2px}
+.transfer .sizeInputs input:focus-visible{outline-offset:1px}
+.transfer .moveFeedback{overflow-wrap:anywhere}
+.transfer .sizeInputs .primary:focus-visible{outline-offset:1px}
+@media(max-width:680px){
+ .transfer .sizeInputs{gap:10px}
+ .transfer .moveRow .pickPart{font-size:14px}
+ .transfer .moveFeedback{padding:7px 10px}
+ .transfer .moveTop h1{font-size:22px}
+}
+

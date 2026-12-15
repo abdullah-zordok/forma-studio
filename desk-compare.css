@@ -1,0 +1,102 @@
+.planner .compareEntry{display:flex;justify-content:flex-end;margin:-10px 0 4px}
+.alertTray,.deskDock .signals,.deskDock{min-width:0}
+.alertTray summary,.wireDiff summary{cursor:pointer;min-height:44px}
+.alertTray summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.alertTray summary:after{content:"+";font-size:19px}
+.alertTray[open] summary:after{content:"−"}
+.alertTray>div{max-height:25vh;overflow:auto}
+.alertTray .outline{margin:4px;padding:5px 10px}
+.alertTray[open] summary{background:white}
+.duo{font-size:15px}
+.duo .deskHead{margin:20px 0 12px}
+.duoBar,.switchDesk,.pickDesk,.pairFoot,.pairName,.deltas{display:flex;align-items:center;gap:12px}
+.duoBar{justify-content:space-between;margin-bottom:15px}
+.duoBar>span,.pairFoot,.deltas small,.wireDiff small{color:#506374}
+.switchDesk{background:#e9eff4;border-radius:12px;padding:4px;gap:4px;max-width:50%}
+.switchDesk button{min-width:0;min-height:44px;flex:1;white-space:nowrap}
+.switchDesk bdi,.pickDesk strong bdi:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.switchDesk .activeSide{background:white;color:var(--blue);box-shadow:0 2px 4px #233e541c}
+.deskPair,.pairHealth,.partList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.optionDesk{border:1px solid #c6d2dc;border-radius:18px;overflow:hidden}
+.optionDesk.chosen{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.pairName,.pairFoot{padding:9px 16px;justify-content:space-between}
+.pairName b{background:#e2ebf2;width:32px;line-height:32px;text-align:center;border-radius:9px;flex:none}
+.chosen .pairName b{background:var(--blue);color:white}
+.pairName select{font:inherit;font-weight:700;color:inherit;border:0;min-width:0;flex:1;background:white;cursor:pointer;height:44px;text-overflow:ellipsis}
+.pairName strong{font-size:19px;white-space:nowrap}
+.plane{direction:ltr;background:#eaf0f4;padding:20px;overflow:hidden}
+.plane>div{margin:auto;background:repeating-linear-gradient(135deg,#d5e0e9 0 1px,transparent 1px 7px)}
+.duo .drawing{padding:0;margin:0;display:block}
+.duo .deskFrame{width:100%!important;max-height:none}
+.duo .surface{position:absolute;inset:0;overflow:hidden}
+.duo .piece{pointer-events:none;touch-action:auto}
+.duo .rulerX,.duo .rulerY{display:none}
+.pairFoot{font-size:14px}
+.pairFoot span:last-child{font-weight:700;color:#006c59}
+.duo .trouble{color:#a63419!important}
+.singleDesk .deskPair{grid-template-columns:minmax(0,1fr);max-width:780px;margin:auto}
+.singleDesk .optionDesk:not(.chosen){display:none}
+.deltas{margin:18px 0;background:#edf5ff;border-radius:14px;padding:12px 3%;justify-content:space-between}
+.deltas b{font-size:24px;color:var(--blue)}
+.deltas strong{font-size:22px;display:block}
+.deltas small{font-size:14px}
+.partList{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 8px}
+.partList span,.wireDiff small{display:block;color:#4b5c69;font-size:14px}
+.pairHealth,.wireDiff{border-top:1px solid var(--line);padding:15px 0;margin-top:18px;overflow-wrap:anywhere}
+.pairHealth p{margin:4px 0;color:#006c59}
+.wireDiff summary{font-size:17px;font-weight:700}
+.wireDiff>div{display:grid;grid-template-columns:1fr 1fr 1fr;padding-block:10px;border-top:1px solid var(--line)}
+.pickDesk{position:sticky;bottom:0;background:white;padding:12px 4px calc(12px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 -8px 16px #0e33550d;border-top:1px solid var(--line)}
+.pickDesk strong{flex:1;display:flex;align-items:center;gap:7px;min-width:0;font-size:19px}
+.pickDesk strong bdi:last-child{color:var(--blue);white-space:nowrap}
+.needPair{margin:40px auto;text-align:center;max-width:490px;padding:30px;background:var(--soft);border-radius:20px}
+@media(max-width:900px){
+ .duoBar,.pairName,.pairFoot{gap:7px;font-size:13px}
+ .pairName,.pairFoot{padding:6px 9px}
+ .pairName strong,.pickDesk strong{font-size:16px}
+ .duo button{font-size:14px;padding-inline:12px}
+ .plane{padding:12px}
+ .deskPair{gap:10px}
+}
+@media(max-width:680px){
+ .duo .deskHead h1{font-size:21px}
+ .duo .deskHead{margin:10px 0;flex-wrap:nowrap}
+ .duo .deskHead button{font-size:12px;padding:0 8px}
+ .duoBar{flex-wrap:wrap;gap:6px;margin-bottom:9px}
+ .duoBar>[data-d=single],.deskPair .optionDesk:not(.chosen){display:none}
+ .switchDesk{max-width:100%;width:100%}
+ .switchDesk button{padding-inline:6px}
+ .deskPair,.pairHealth,.partList{grid-template-columns:minmax(0,1fr);gap:9px}
+ .partList>div{display:grid;grid-template-columns:37% 1fr;font-size:14px}
+ .deltas{margin:12px 0;gap:4px;padding:9px 8px}
+ .deltas small{font-size:11px}
+ .deltas strong{font-size:15px}
+ .deltas b{font-size:13px}
+ .pickDesk{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .pickDesk strong{grid-column:1/-1}
+ .pickDesk strong bdi:last-child{margin-inline-start:auto}
+ .wireDiff{font-size:13px}
+ .wireDiff small{font-size:12px}
+ .alertTray summary{padding:4px 9px;font-size:13px}
+ .deskDock .alertTray .warning{max-height:none}
+}
+
+.duoBar .outline,.pickDesk .outline,.pickDesk .primary{flex:none;width:auto;padding-inline:20px;min-height:48px;white-space:nowrap}
+.duoBar .switchDesk{width:min(42%,420px)}
+.switchDesk button{gap:5px}
+.deskDock .signals:has(.alertTray){max-height:none;overflow:visible}
+.alertTray summary b{display:none}
+.alertTray[open] summary span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.alertTray[open] summary b{display:block}
+.alertTray summary:after{margin-inline-start:auto}
+.alertTray>div{padding-bottom:4px;max-height:28vh}
+.alertTray .outline{min-height:44px}
+@media(max-width:900px){
+ .duoBar .outline,.pickDesk .outline,.pickDesk .primary{padding-inline:12px}
+ .duoBar .switchDesk{width:39%}
+}
+@media(max-width:680px){
+ .duoBar .switchDesk{width:100%}
+ .pickDesk .primary,.pickDesk .outline{padding-inline:6px}
+ .alertTray .warning{padding-block:6px}
+}

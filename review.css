@@ -1,0 +1,139 @@
+.checkEntry{background:#e6f1ff;color:#034fbf;gap:8px;font-size:14px;padding:0 14px;white-space:nowrap}
+.checkEntry b{background:#973615;color:white;padding:0 6px;border-radius:16px}
+.inventory .checkEntry,dialog .checkEntry{width:100%;margin:6px 0 12px}
+.checkPage{padding:20px 0 6px}
+.checkHead,.checkMode,.checkHead>div,.checkMode>div,.checkSummary,.checkDock,.effect,.checkMetrics,.allClear div{display:flex;align-items:center;gap:12px}
+.checkHead,.checkMode,.checkSummary,.effect,.checkMetrics{justify-content:space-between}
+.checkHead h1{font-size:36px;letter-spacing:normal}
+.checkHead .link{padding-inline-start:0}
+.checkPage .outline{flex:none;padding:0 14px;gap:6px;min-height:44px}
+.checkMode{font-size:15px;color:#43596b;margin:10px 0 16px}
+.checkMode button{font-size:14px}
+.checkMode [aria-pressed=true],dialog [data-d^="test:lock"][aria-pressed=true]{color:#004bc2;background:#e9f3ff;border-color:#589ff6}
+.checkGrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(365px,1fr);gap:3%;align-items:start}
+.inspectMap{position:sticky;top:12px}
+.checkPanel{background:#ecf2f6;padding:16px 22px;border-radius:18px;overflow:hidden}
+.checkPanel .piece{cursor:auto;touch-action:auto}
+.checkPanel .surface{position:absolute;inset:0;clip-path:inset(-6px)}
+.checkPanel .deskFrame{max-height:none;width:min(100%,43vh * var(--ratio))!important}
+.checkPanel .drawing{padding:38px 8px 20px 30px}
+.checkPanel .piece.underCheck{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px;z-index:3;cursor:pointer}
+.checkPanel .piece.underCheck:before{content:"";position:absolute;inset:-5px;border:2px solid white;border-radius:7px}
+.checkPanel .piece.underCheck:focus-visible{outline:4px solid #0c345c}
+.checkMetrics small,.finding small,.repair small{color:#506473;font-size:13px;font-weight:550;display:block;line-height:1.45}
+.checkMetrics strong{display:block;font-size:19px}
+.checkDetail{padding:12px 15px;margin:14px 0;border-inline-start:3px solid var(--blue);background:#eff6ff;border-radius:6px;font-size:15px}
+.checkDetail p,.checkNote{margin:3px 0;color:#3b4f5b}
+.checkSummary h2,.checkRail h2{font-size:21px;letter-spacing:normal}
+.checkSummary span{font-size:13px;color:#526171}
+.checkRail h3{font-size:16px;margin:14px 0 8px}
+.checkRail p{font-size:15px}
+.findingList{display:grid;margin-top:8px;gap:3px;max-height:330px;overflow:auto}
+.finding,.repair{display:flex;width:100%;justify-content:space-between;padding:8px 10px;gap:10px;text-align:start;font-size:15px;min-height:56px;border:1px solid transparent;border-radius:10px}
+.finding span,.repair span{flex:1}
+.finding>b{font-size:14px;min-width:27px;line-height:27px;border-radius:50%;text-align:center}
+.redFlag{background:#fbe4dc;color:#993414}
+.blueFlag{background:#e2edfa;color:#1a477d}
+.finding[aria-pressed=true]{border-color:#0064d9;background:#eef6ff;color:#004fc1}
+.repair{color:white;background:var(--blue);margin:6px 0;padding:10px 15px}
+.repair small{color:#fff}
+.repair:hover{color:#fff;background:#003eab}
+.repair+.repair{color:var(--blue);background:white;border-color:#96b8e4}
+.repair+.repair small{color:#354e6a}
+.effect{border-block-end:1px solid var(--line);padding:13px 0;font-size:15px}
+.effect>bdi{font-weight:700}
+.checkDock{position:sticky;z-index:4;bottom:0;border-top:1px solid var(--line);background:white;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.checkDock strong{margin-inline-start:auto;font-size:20px}
+.checkDock .primary{min-height:48px;width:auto;min-width:180px}
+.checkDock button:disabled{opacity:.5;cursor:default}
+.allClear{padding:23px 0}
+.allClear>svg{width:44px;height:44px;background:#daf5ed;border-radius:50%;color:#00684c;padding:8px}
+.allClear div,.checkNote{color:#00684c;padding-block:7px}
+@media(max-width:960px){
+.checkGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+.inspectMap{position:static}
+.checkPage{padding:12px 0 0}
+.checkHead h1{font-size:27px}
+.checkMode,.checkMode button{font-size:13px}
+.checkPanel .deskFrame{width:min(100%,34vh * var(--ratio))!important}
+.checkDetail{margin:7px 0 0}
+.findingList{display:flex;overflow:auto;max-height:none;scroll-snap-type:x proximity}
+.finding{min-width:235px;width:auto;scroll-snap-align:start}
+.checkRail h3{margin:6px 0}
+}
+@media(max-width:680px){
+.planner .compareEntry{gap:3px;flex-wrap:wrap;margin:0 0 8px}
+.compareEntry .link,.compareEntry .checkEntry{font-size:12px;padding:0 4px;gap:4px;min-height:44px}
+.compareEntry .link svg{display:none}
+.checkHead h1{font-size:21px}
+.checkHead,.checkHead>div,.checkMode>div,.checkDock{gap:6px}
+.checkHead .link,.checkPage .outline{font-size:12px;padding:0 7px}
+.checkHead .link{padding-inline-start:0;gap:3px}
+.checkMode{display:grid;gap:4px;margin:0 0 9px}
+.checkMode>div{display:grid;grid-template-columns:1fr 1fr}
+.checkPanel{padding:10px}
+.checkPanel .mapLegend,.checkPanel .mapLegend strong{font-size:13px}
+.checkPanel .drawing{padding:25px 6px 13px 20px}
+.checkPanel .rulerY span,.checkPanel .rulerX span{font-size:10px}
+.checkMetrics{gap:4px}
+.checkMetrics strong,.checkDetail,.checkRail p,.effect{font-size:13px}
+.checkMetrics small{font-size:11px}
+.checkDetail{padding:7px 10px}
+.checkGrid{gap:8px}
+.checkSummary{gap:3px}
+.checkSummary h2,.checkRail h2{font-size:16px}
+.checkSummary span,.checkPage .mapKey{font-size:12px}
+.finding{font-size:13px;min-width:208px;padding:5px 7px;min-height:50px}
+.finding small,.repair small{font-size:12px}
+.checkDock strong{font-size:15px}
+.checkDock .primary{min-width:90px;padding-inline:9px;font-size:13px;min-height:44px}
+.checkRail h3{font-size:14px}
+.repair{min-height:48px;padding:7px 10px;font-size:14px}
+.allClear{padding:6px 0}
+.effect{padding:8px 0}
+}
+.checkPanel .piece[role=button]{cursor:pointer}
+.checkPanel .piece:not([role=button]){cursor:default}
+.checkPanel .piece[role=button]:focus-visible{outline:3px solid #0043ad;outline-offset:3px}
+
+
+.checkRail p{margin:10px 0 16px;line-height:1.55}
+.checkRail>.primary:focus-visible{outline-offset:2px}
+.checkRail .finding:focus-visible{outline-offset:-3px}
+.checkMode .outline:focus-visible,.checkDock button:focus-visible{outline-offset:1px}
+.checkPage .finding,.checkPage .repair{scroll-margin-block:8px 90px}
+.checkPage .finding span,.checkPage .repair span{min-width:0;overflow-wrap:anywhere}
+@media(min-width:961px){
+ .findingList{max-height:374px}
+ .finding{padding:6px 9px;min-height:51px}
+ .finding small{line-height:1.35}
+ .checkRail h3{margin-top:10px}
+ .repair{padding:6px 12px;min-height:51px}
+}
+@media(max-width:960px){
+ .findingList{scrollbar-width:thin;scroll-padding-inline:3px}
+ .finding{flex:0 0 270px;max-width:86%;gap:7px}
+ .checkMode>div{width:100%}
+ .checkMode{display:flex;justify-content:space-between}
+ .checkMode>div{width:auto}
+}
+@media(max-width:680px){
+ .checkHead{gap:4px}
+ .checkPage{padding-top:4px}
+ .checkMode{display:block;font-size:12px;margin:0 0 7px}
+ .checkMode>div{margin-top:3px}
+ .checkDetail{padding:5px 9px;font-size:12px}
+ .checkDetail p{margin:1px 0;line-height:1.35}
+ .checkPanel .drawing{padding-block:24px 10px}
+ .checkPanel .deskFrame{width:min(100%,27vh * var(--ratio))!important}
+ .checkPanel{padding:8px}
+ .checkGrid{gap:5px}
+ .checkSummary h2{font-size:15px}
+ .checkRail h3,.findingList{margin:4px 0}
+ .finding{padding:5px 8px;min-height:48px}
+ .checkRail p{margin:6px 0 12px}
+ .repair{margin:4px 0}
+ .checkDock{padding-block:7px calc(7px + env(safe-area-inset-bottom))}
+ .checkMetrics strong{white-space:nowrap}
+}
+
