@@ -18,17 +18,18 @@ const start=-.71
 let angle=start,zoom=1,spread=0,focus=-1,cleanup=()=>{},paint=()=>{}
 export const stop=()=>cleanup()
 export function move(step:number){angle+=step;focus=-1;zoom=1;paint()}
-export function reset(){cancelAnimationFrame(frame);angle=start;zoom=1;focus=-1;spread=0;paint()}
+export function reset(){cancelAnimationFrame(frame);angle=start;zoom=1;focus=-1;spread=0;expanded=false;paint()}
 export function magnify(){zoom=zoom===1?1.38:1;focus=-1;paint()}
 export function target(i:number){focus=i;angle=i<0?start:i===2?.48:-.32;zoom=i<0?1:1.82;paint()}
-let frame=0
+let frame=0,expanded=false
 export function explode(on:boolean){
  cancelAnimationFrame(frame)
+ expanded=on
  const from=spread,to=Number(on),t=performance.now()
  function tick(){const k=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(performance.now()-t)/500)
  spread=from+(to-from)*k*k*(3-2*k);paint();if(k<1)frame=requestAnimationFrame(tick)}
  tick()}
-export function separated(){return spread>.5}
+export function separated(){return expanded}
 Promise.all(badges.map(b=>b.ready)).then(()=>{cache.clear();paint()})
 const cache=new Map<string,HTMLCanvasElement>()
 export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,air=false,mini=false){
@@ -42,8 +43,14 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  function render(){
  if(!small){
  el.classList.toggle('closeup',zoom>1)
+
  const level=document.getElementById('level')
- if(level)level.textContent=zoom.toFixed(1)+'×'
+ if(level){
+ const text=zoom.toFixed(1)+'×'
+ if(level.textContent!==text)level.textContent=text
+ level.parentElement!.setAttribute('aria-pressed',String(zoom>1))
+ }
+ el.parentElement!.querySelector('[data-a="explode"]')?.setAttribute('aria-pressed',String(expanded))
  if(focus<0)el.parentElement!.querySelector('aside')!.hidden=true
  }
  const w=el.clientWidth,h=el.clientHeight
@@ -98,6 +105,12 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  pixels.clearRect(0,0,128,128);pixels.drawImage(canvas,0,0,128,128)
  const maskData=pixels.getImageData(0,0,128,128).data
  const occupied=(x:number,y:number)=>maskData[4*(Math.floor(x*128/w)+128*Math.floor(y*128/h))+3]>45
+ // Reserve the tool strips even when the zoomed canvas fills the stage.
+ const stage=el.parentElement!
+ const tools=stage.querySelector<HTMLElement>('.tools')!
+ const head=stage.querySelector<HTMLElement>('.stageHead')!
+ const topLimit=Math.max(24,head.offsetTop+head.offsetHeight-el.offsetTop+26)
+ const bottomLimit=Math.min(h-24,tools.offsetTop-el.offsetTop-27)
  const labels:number[][]=[]
  const anchors=obj.points.map(o=>{
  const v=o.getWorldPosition(new T.Vector3()).project(cam)
@@ -124,7 +137,7 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  for(let j=0;j<32;j++){
  const theta=j*Math.PI/16,dx=r*Math.cos(theta),dy=r*Math.sin(theta)
  const u=x+dx,v=y+dy
- if(u<24||u>w-24||v<52||v>h-(focus<0?21:compact?180:112)||labels.some(([a,b])=>Math.hypot(a-u,b-v)<57))continue
+ if(u<24||u>w-24||v<topLimit||v>bottomLimit||(focus>=0&&v>h-(compact?180:112))||labels.some(([a,b])=>Math.hypot(a-u,b-v)<57))continue
  let cost=r+(i===2?dx:-dx)*.24+(i===1?-dy:dy)*.2
  if(focus<0){
  if(!kind&&i===0&&dy>0)cost+=85
@@ -141,6 +154,7 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  if(cost<score){score=cost;bx=u;by=v}
  }
  }
+ if(!Number.isFinite(score)){btn.hidden=true;return}
  labels.push([bx,by,x,y])
  btn.style.left=bx+'px';btn.style.top=by+'px'
  btn.classList.toggle('focused',focus===i)
@@ -156,7 +170,7 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);last=e.clientX}
  canvas.onpointermove=e=>{if(last!==null){move((e.clientX-last)*.01);last=e.clientX}}
  canvas.onlostpointercapture=()=>last=null
- el.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();move(e.key==='ArrowLeft'?-.25:.25)}}
+ el.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-.25:.25)}}
  cleanup=()=>{observer.disconnect();dispose();paint=()=>{}}
 }
 export const selected=()=>focus

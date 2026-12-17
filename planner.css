@@ -58,8 +58,6 @@ dialog .warning,.result .sum{margin:18px 0}
 .result .piece{cursor:default}
 @media(min-width:1221px){.rail{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1100px){.bar nav{gap:0}.bar nav button{padding:0 7px}.station{padding:12px}.layout{gap:2%}.moveBar>div{gap:2px}}
-.kit .models{display:flex;flex-wrap:nowrap;overflow-x:auto;padding:1px 1px 7px;scrollbar-width:thin}
-.kit .models button{flex:1 0 auto;order:0!important;padding:0 12px}
 @media(max-width:900px){
 .layout{grid-template-columns:1fr;gap:14px}
 .deskDock{position:fixed;z-index:4;bottom:0;inset-inline:0;box-shadow:0 -3px 20px #1c2e3e17;padding:10px 4% calc(10px + env(safe-area-inset-bottom));grid-template-columns:1fr auto auto}
@@ -101,8 +99,6 @@ body:has(.deskDock) footer{margin-bottom:145px}
 
 
 .kit>*,.kit .models{min-width:0;max-width:100%}
-.kit .models{overscroll-behavior-x:contain;scroll-snap-type:x proximity}
-.kit .models button{scroll-snap-align:start}
 @media(min-width:901px){
  .planner .deskHead{margin:18px 0}
  .planner .station{padding-block:12px}
@@ -117,4 +113,76 @@ body:has(.deskDock) footer{margin-bottom:145px}
  body:has(.result) footer{margin-bottom:64px}
 }
 @media print{.planner.result .sum{position:static!important}}
+
+
+/* Desk editor only. Keep the physical axes left-to-right in both languages. */
+@media screen {
+ .planner:not(.result) {
+  & .deskHead {margin-block:14px 8px}
+  & .compareEntry {margin:0 0 10px;gap:10px}
+  & .station {box-shadow:inset 0 0 0 1px #d5dfe6}
+  & .planTools .modes {background:#e1e8ee}
+  & .planTools .modes .on {background:var(--blue);color:white;box-shadow:none}
+  & .planTools button {min-height:44px}
+  & .rulerUnit {position:absolute;left:-29px;top:0;transform:translateY(-50%);font-size:12px;color:var(--blue);font-weight:700}
+  & .rulerUnit~.rulerY span:first-child {display:none}
+  & :is(.rulerX,.rulerY) span {color:#354859;font-size:13px;font-weight:650}
+  & .moveBar {border-radius:12px 12px 0 0;padding:8px 12px}
+  & .moveBar>span {border-inline-start:3px solid var(--blue);padding-inline-start:10px}
+  & .moveBar small {font-size:14px;color:#274460}
+  & .moveBar button[data-d^="step:"] {background:var(--soft);border-color:transparent}
+  & .moveBar button:is(:hover,:focus-visible) {color:var(--blue);background:#e0edff}
+  & .moveBar [data-d="turn"] {margin-left:10px}
+  & .moveBar+.readings {margin:0;background:white;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding:9px 0;line-height:1.35}
+  & .readings strong {font-size:19px}
+  & .inventory>.line:first-child {border-bottom:1px solid var(--line);padding-bottom:5px}
+  & .inventory .itemName small {font-size:13px}
+  & .inventory .deskRow.current {background:#e8f2ff;color:#0049b7}
+  & .meter.overLimit i {background:#ae3515}
+  & .deskDock .deskPrice strong {letter-spacing:-.02em}
+ }
+}
+@media screen and (min-width:1101px){
+ .planner:not(.result) {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:22px;
+  & .deskHead {margin-block:16px}
+  & .compareEntry {margin:0;gap:18px;border-inline-start:1px solid var(--line);padding-inline-start:22px}
+  & .layout {grid-column:1/-1;column-gap:24px}
+  & .inventory {border:1px solid var(--line);border-radius:16px;padding:12px 16px 10px}
+  & .deskDock {border-top:1px solid var(--line);gap:8px}
+  & .deskDock .deskPrice strong {font-size:24px}
+  & .drawing {padding-block:34px 16px}
+ }
+}
+@media screen and (max-width:900px){
+ .planner:not(.result) {
+  & .deskHead {margin-block:6px 4px}
+  & .compareEntry {justify-content:space-between;gap:4px;margin-block:0 6px}
+  & .drawing {padding-block:31px 16px}
+  & .deskPrice {line-height:1.35}
+  & .deskPrice strong {font-size:18px}
+  & .deskDock {padding-block:8px calc(8px + env(safe-area-inset-bottom))}
+ }
+}
+@media screen and (max-width:570px){
+ .planner:not(.result) {
+  & .deskHead h1 {font-size:clamp(18px,5vw,21px)}
+  & .deskHead button {padding-inline:4px}
+  & .deskHead button svg {width:16px}
+  & .compareEntry {display:grid;grid-template-columns:1.1fr .92fr 1.15fr}
+  & .compareEntry>button {padding:2px;min-width:0;white-space:normal;font-size:12px;line-height:1.25}
+  & .compareEntry>button svg {display:none}
+  & .rulerUnit {left:-21px;font-size:11px}
+  & :is(.rulerX,.rulerY) span {font-size:11px}
+  & .rulerY span {left:-20px}
+  & .moveBar {padding:6px;gap:6px}
+  & .moveBar small {font-size:13px}
+  & .moveBar [data-d="turn"] {margin-left:6px}
+  & .moveBar+.readings {padding:7px 0;gap:0}
+  & .readings span {font-size:12px}
+  & .readings strong {font-size:16px;margin-top:2px}
+  & .deskHint {font-size:12px;line-height:1.4}
+  & .deskDock .primary {padding-inline:6px}
+ }
+}
 

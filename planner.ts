@@ -57,6 +57,7 @@ function board(s:Desk,readOnly=false,scope="desk",focus=-1,targets:number[]=[],a
  const gap=s.items.some(p=>p.d===right)?spacing(s):null
  const scale=10
  return `<div class="drawing"><div class="deskFrame" dir="ltr" style="--ratio:${s.w/s.h};width:min(100%,${54*s.w/s.h}vh);aspect-ratio:${s.w}/${s.h};--dx:${scale*100/s.w}%;--dy:${scale*100/s.h}%">
+ ${readOnly?'':'<span class="rulerUnit">'+cm()+'</span>'}
  <div class="rulerX">${Array.from({length:Math.floor(s.w/scale)+1},(_,i)=>i%Math.ceil(s.w/100)?'':'<span style="left:'+i*scale*100/s.w+'%">'+i*scale+'</span>').join('')}</div>
  <div class="rulerY">${Array.from({length:Math.floor(s.h/scale)+1},(_,i)=>'<span style="top:'+i*scale*100/s.h+'%">'+i*scale+'</span>').join('')}</div>
  <div ${scope==='desk'?'id="surface"':''} class="surface ${hasFrame?'hasFrame':''}">${s.items.map((p,n)=>{
@@ -122,7 +123,7 @@ export function page(){
  ${p&&screen(p.d)&&!routing?'<div class="screenActions"><div>'+t('عرض الشاشة','Panel width')+' · '+panel(p.d).width+' '+cm()+' · AC '+panel(p.d).watts+' W</div>'+b('swap',t('استبدال الشاشة','Replace monitor'),'outline')+'</div>':''}
  ${p&&!routing&&p.d!==right?b('extras',ico(SlidersHorizontal)+t('ملحقات','Accessories for')+' <bdi>'+partName(p.d)+'</bdi>','more'):''}
  <div class="budgetLine line">${t('الميزانية','Budget')}${b('settings',money(desk.limit)+ico(Settings2),'link')}</div>
- <div class="meter"><i style="width:${Math.min(100,cost(desk)*100/desk.limit)}%"></i></div>
+ <div class="meter${cost(desk)>desk.limit?' overLimit':''}"><i style="width:${Math.min(100,cost(desk)*100/desk.limit)}%"></i></div>
  <div class="deskDock"><div class="signals" role="status">${offline?t('التخزين غير متاح','Storage unavailable'):msg}${alerts(desk,routing)}</div>
  <div class="deskPrice">${t('الإجمالي','Total')}<strong>${money(cost(desk))}</strong></div>
  ${b('name',ico(Save)+t('حفظ','Save'),'outline')}${b('cart',ico(ShoppingBag)+(valid?t('إلى السلة','Add to cart'):t('راجع الخطة','Review')),'primary')}</div>
@@ -314,7 +315,7 @@ export function bind(render:()=>void){
  if(cables.active())cables.bind(desk,selected,{commit:update,render,modal:()=>{}})
  const select=(el:HTMLElement)=>{selected=Number(el.dataset.piece);msg=''}
  for(const el of surface.querySelectorAll<HTMLElement>('[data-piece]')){
- if(cables.active()){el.onclick=()=>{if(Number(el.dataset.piece)!==7){select(el);render()}};el.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")el.click()};continue}
+ if(cables.active()){el.onclick=()=>{if(Number(el.dataset.piece)!==7){select(el);render()}};el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click();document.querySelector<HTMLElement>(`[data-piece="${el.dataset.piece}"]`)?.focus({preventScroll:true})}};continue}
  el.onkeydown=e=>{
  const step=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key)
  if(step===-1&&e.key!=='Enter'&&e.key!==' ')return
