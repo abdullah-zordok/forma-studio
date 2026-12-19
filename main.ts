@@ -12,8 +12,10 @@ import {store,current as freshSnapshot} from './sync.ts'
 import {type Purchase} from './commerce.ts'
 import {mountCloud} from './cloud/client.ts'
 import * as studio from './studio-client.ts'
-import * as workspace from './workspace-ui'
-import * as trip from './trip'
+import './workspace.css'
+import './trip.css'
+let workspace:typeof import('./workspace-ui')|undefined
+let trip:typeof import('./trip')|undefined
 import '@fontsource-variable/cairo'
 import '@fontsource-variable/space-grotesk'
 import './style.css'
@@ -23,7 +25,7 @@ import * as deskStore from './desk-store'
 import {sizes,watts} from './desk.ts'
 import {illustration} from './accessories'
 import {editions,goalValid,suggest,uses,savedValid,type Saved,type Goal} from './domain.ts'
-import {createElement, ShoppingBag,Search,Globe,ArrowLeft,ArrowRight,ChevronLeft,ChevronRight, RotateCcw,ZoomIn,Layers,SlidersHorizontal,Check,X,Plus,Minus,Share2,Headphones,Box,Columns2,MoveHorizontal,Info, List,Rotate3d} from 'lucide'
+import {createElement, ShoppingBag,Search,Globe,ArrowLeft,ArrowRight,ChevronLeft,ChevronRight, RotateCcw,ZoomIn,Layers,SlidersHorizontal,Check,X,Plus,Minus,Share2,Printer,Headphones,Box,Columns2,MoveHorizontal,Info, List,Rotate3d} from 'lucide'
 import {devices,extras,price,stock,total,check,change,valid,fresh,grams,type Kit} from './domain.ts'
 import {colors} from './palette'
 const app=document.querySelector<HTMLElement>('#app')!,dialog=document.querySelector('dialog')!
@@ -133,7 +135,7 @@ function route(){
  if(dialog.open)dialog.close()
  const recall=history.state?.comparison
  if(recall){diff=recall.diff;if(recall.ids.every((id:number)=>editions.includes(id)))compareIds=recall.ids}
- compareIds=trip.restored(compareIds)
+ if(trip)compareIds=trip.restored(compareIds)
  const id=devices.findIndex(x=>x.id===location.pathname.split('/')[2])
  if(path()==='device'&&id>=0)select(id)
  const code=new URLSearchParams(location.search).get('kit')
@@ -185,14 +187,14 @@ function home(){
 }
 function heading(title:string){return '<div class="heading">'+I('go/',en?ArrowLeft:ArrowRight,t('رجوع للمعرض','Back to gallery'))+'<h1>'+title+'</h1></div>'}
 function compare(){
- if(studio.group(k.d)===frames&&workspace.active())return workspace.page()
+ if(studio.group(k.d)===frames&&workspace?.active())return workspace.page()
  if(history.state?.group==null&&!screen(k.d)&&D().kind&&D().kind!==2&&D().kind!==1)return heading(t('المقارنة','Compare'))+'<p>'+t('لا يوجد إصدار آخر في هذه الفئة.','No other edition in this category.')+'</p>'+B('open0',t('عرض السماعات','See headphones'),'outline')
  const group=studio.group(k.d)
  const ids=group.length===2?group:compareIds
- const arc=group===editions,planning=arc&&trip.active()
+ const arc=group===editions,planning=arc&&trip?.active()
  return (planning?'<div class="tripHead"><h1>'+t('مدة الاستماع','Listening time')+'</h1>'+B('go/compare',t('المواصفات','Specifications'),'outline')+'</div>':heading(t('مقارنة الإصدارات','Compare editions')))+`<div class="compareTools"><div class="choices">${group.length===2?group.map(i=>B('open'+i,devices[i].name)).join(''):group.map(i=>B('pick'+i,(ids.includes(i)?icon(Check):icon(Plus))+devices[i].name,ids.includes(i)?'sel':'')).join('')}</div>
  <div class="compareModes">${group===frames?B('go/compare?view=workspace',t('مساحة العمل','Workspace size'),'primary'):''}${arc&&!planning?B('go/compare?view=trip',t('خطّط للاستماع','Plan listening'),'primary'):''}
- ${planning?'':B('diff',(diff?icon(Check):icon(Columns2))+t('الاختلافات فقط','Differences only'),'outline '+(diff?'sel':''))}</div></div>`+(planning?trip.page(ids,thumbnail):`
+ ${planning?'':B('diff',(diff?icon(Check):icon(Columns2))+t('الاختلافات فقط','Differences only'),'outline '+(diff?'sel':''))}</div></div>`+(planning?trip!.page(ids,thumbnail):`
  <div class="tableWrap"><table class="triple"><thead><tr><th>${t('الخاصية','Feature')}</th>${ids.map(i=>'<th>'+thumbnail(i,group.indexOf(i))+'<bdi>'+devices[i].name+'</bdi></th>').join('')}</tr></thead><tbody>
  ${specs(ids[0]).map(([label],i)=>{const values=ids.map(d=>specs(d)[i][1]);return diff&&new Set(values).size===1?'':'<tr><th>'+(label==='Capabilities'?'Supports':label)+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('')}
  <tr><th></th>${ids.map(i=>'<td>'+B('open'+i,t('تخصيص','Customize'),'outline')+B('kit'+i,t('كوّن باقة','Build kit'),'primary')+'</td>').join('')}</tr></tbody></table></div>`)
@@ -320,15 +322,16 @@ app.addEventListener('focusin',()=>{
 type DeskTools=typeof import('./desk-tools')
 let tools:DeskTools|undefined
 let flow:typeof import('./flow')|undefined
+let basket:typeof import('./cart')|undefined
 let request=0
-function withDeskTools(run:(modules:DeskTools)=>void,needsFlow=false){
- if(tools&&(!needsFlow||flow)){run(tools);return}
+function withDeskTools(run:(modules:DeskTools)=>void){
+ if(tools){run(tools);return}
+ loadTools(import('./desk-tools'),module=>{tools=module;run(module)})
+}
+function loadTools<T>(pending:Promise<T>,run:(modules:T)=>void){
  const id=++request
  app.setAttribute('aria-busy','true')
- // Both entries expose the same planner. A direct purchase link loads both in parallel.
- const pending=needsFlow?import('./flow').then(module=>flow=module):import('./desk-tools')
  pending.then(modules=>{
-  tools=modules
   if(id!==request)return
   app.removeAttribute('aria-busy')
   run(modules)
@@ -343,11 +346,22 @@ function render(){
  ++request
  app.removeAttribute('aria-busy')
  const page=path()
- const needsFlow=['cart','setup','readiness'].includes(page)
- if((page==='desk'&&!tools)||(needsFlow&&!flow)){
-  withDeskTools(render,needsFlow)
-  return
+ if(page==='compare'){
+  const mode=new URLSearchParams(location.search).get('view')
+  if(mode==='workspace'&&!workspace)return loadTools(import('./workspace-ui'),module=>{workspace=module;render()})
+  if(mode==='trip'&&!trip)return loadTools(import('./trip'),module=>{
+   trip=module
+   compareIds=trip.restored(compareIds)
+   render()
+  })
  }
+ const needsFlow=location.pathname.startsWith('/setup/')||location.pathname==='/readiness'||location.pathname==='/cart/reconcile'
+ // Only a desk receipt needs the planner. Empty and kit carts are independent.
+ const isCart=page==='cart'&&!needsFlow
+ const deskCart=isCart&&deskStore.count()>0
+ if(needsFlow&&!flow)return loadTools(import('./flow'),module=>{tools=flow=module;render()})
+ if((page==='desk'||deskCart)&&!tools)return withDeskTools(render)
+ if(isCart&&!deskCart&&!basket)return loadTools(import('./cart'),module=>{basket=module;render()})
  const current=document.activeElement as HTMLElement|null
  const old=current?.dataset.a
  const action=current?.dataset.d
@@ -355,7 +369,11 @@ function render(){
  const index=action&&current?Array.from(app.querySelectorAll(selector)).indexOf(current):-1
  gallery.disconnect()
  view?.stop();save();document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl'
- app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(flow?.isFlow()?flow.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?flow!.basket(cart,studio.controls('cart',cart,k.d),{heading,summary,icon,B}):home())+(flow?.isFlow()||page==='cart'?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ function cartPage(){
+  const actions=studio.controls('cart',cart,k.d)
+  return deskCart?tools!.planner.receipt()+actions:basket!.basket(cart,actions,{heading,summary,icon,B,printIcon:icon(Printer)})
+ }
+ app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(needsFlow?flow!.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?cartPage():home())+(needsFlow||isCart?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
  const el=document.getElementById('viewer')
  if(el)withViewer(el,v=>{
   el.removeAttribute('aria-busy')
@@ -364,7 +382,7 @@ function render(){
   if(v.selected()>=0)part(v.selected(),false)
  })
  app.querySelectorAll('button:is(.choices *, .swatches *, .extra)').forEach(b=>b.setAttribute('aria-pressed',String(b.matches('.sel,.chosen'))))
- displays.bindFrame(render);thumbs(app);trip.bind(compareIds);workspace.bind();if(page==='desk')tools!.planner.bind(render)
+ displays.bindFrame(render);thumbs(app);trip?.bind(compareIds);workspace?.bind();if(page==='desk')tools!.planner.bind(render)
  barObserver.disconnect()
  fixedBar=app.querySelector<HTMLElement>(dockSelector)
  if(fixedBar)barObserver.observe(fixedBar)
@@ -406,7 +424,7 @@ function handle(a:string,btn:HTMLElement){
   withViewer(btn,()=>handle(a,btn))
   return
  }
- if(a==='tripReset'){trip.reset(compareIds);return}
+ if(a==='tripReset'){trip?.reset(compareIds);return}
  if(action==='peek'&&editions.includes(n)){
  modal(devices[n].name,thumbnail(n,editions.indexOf(n))+'<p>'+t('للاطلاع فقط. تبقى باقتك دون تغيير.','Preview only. Your kit stays unchanged.')+'</p>'+specs(n).map(([label,v])=>'<div class="peekLine"><strong>'+label+'</strong><span>'+v+'</span></div>').join(''))
  thumbs(dialog);return
@@ -498,9 +516,7 @@ function handle(a:string,btn:HTMLElement){
  case 'edit':alias='';if(cart)k=structuredClone(cart);go('/kit');return
  case 'remove':if(!tryReplace(null))return;render();app.querySelector<HTMLButtonElement>('.emptyCart button')?.focus();return
  case 'print':window.print();return
- case 'download':if(cart){
- const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob(['\ufeff',t('تجريبي','Demo'),' · ',devices[cart.d].name,'\n',finish()[cart.c],' ',devices[cart.d].kind?'':pads()[cart.p],'\n',specs(cart.d).map(row=>row.join(' — ')).join('\n').replace(/<[^>]+>/g,''),'\n',money(price(cart)).replace(/<[^>]+>/g,'')],{type:'text/plain;charset=utf-8'}));link.download='Forma.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}return
+ case 'download':if(cart)basket!.download(cart,{finish,pads,specs,money});return
  case 'share':modal(t('رابط الباقة','Kit link'),'<input readonly dir="ltr" value="'+location.origin+'/kit?kit='+encodeURIComponent(JSON.stringify(k))+'">');dialog.querySelector('input')?.select();return
  case 'clear':modal(t('مسح التخصيص والسلة والباقات والمكاتب؟','Reset configuration, cart, kits and desks?'),B('wipe',t('تأكيد','Confirm'),'primary'));return
  case 'wipe':withDeskTools(({planner})=>{studio.clear();planner.reset();alias='';draft={use:'travel',limit:900};saved=[];goal=null;compatible=false;compareIds=[...editions];k=fresh();cart=null;diff=false;view?.reset();go('/')});return
@@ -517,6 +533,7 @@ document.onclick=e=>{
   e.preventDefault()
   const action=task.dataset.flow!
   if(action==='ready')go('/readiness')
+  else if(action==='review')go('/cart/reconcile')
   else flow?.handle(action,flowContext())
   return
  }

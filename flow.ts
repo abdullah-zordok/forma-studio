@@ -1,8 +1,7 @@
 import {top} from './top.ts'
 import {type Desk,validDesk,inspect,partName,products} from './desk.ts'
 import {planner} from './desk-tools'
-import {snapshot,count} from './desk-store.ts'
-import {Box,Printer,Download,ShoppingBag} from 'lucide'
+import {snapshot} from './desk-store.ts'
 import {routes} from './wires.ts'
 import {audit} from './check.ts'
 import {titles,detail} from './review.ts'
@@ -29,17 +28,6 @@ let proposal:Purchase|null=null
 let undo:{was:Purchase|null,now:Purchase}|null=null
 let error='',busy=false
 export function resetView(){installation=undefined;selected=undefined;focus=-1;proposal=null;undo=null;error=''}
-export function isFlow(){return setup()||ready()||location.pathname==='/cart/reconcile'}
-type CartUI={
- heading:(title:string)=>string
- summary:(kit:Kit)=>string
- icon:(shape:typeof Box)=>string
- B:(action:string,label:string,cls:string)=>string
-}
-export function basket(cart:Kit|null,actions:string,{heading,summary,icon,B}:CartUI){
- if(count())return planner.receipt()+actions
- return '<div class="cartHeading">'+heading(t('سلّة تجريبية','Demo cart'))+B('library',icon(Box)+t('باقاتي','Saved kits'),'outline')+'</div>'+(cart?`<div class="split">${summary(cart)}<div class="cartTools">${B('edit',t('تعديل الباقة','Edit kit'),'primary')}${B('print',icon(Printer)+t('طباعة الملخص','Print summary'),'outline')}${B('download',icon(Download)+t('تنزيل المواصفات','Download specs'),'outline')}${B('remove',t('إفراغ السلة','Clear cart'),'more')}${actions}</div></div>`:'<section class="emptyCart">'+icon(ShoppingBag)+'<h2>'+t('السلة فارغة','Your cart is empty')+'</h2><p>'+t('اختر جهازًا وملحقاته، ثم احفظ الباقة في السلة.','Choose a device and accessories, then save the kit to your cart.')+'</p>'+B('go/kit',t('كوّن باقتك','Build your kit'),'primary')+'</section>'+actions)
-}
 function lines(k:Kit,n:Kit,orders:Order[],p:Purchase,q:Purchase){
  const stock=remaining(n,orders)
  const addons=[...new Set([...k.a,...n.a])]
@@ -94,7 +82,6 @@ export function handle(a:string,h:Context){
  const map=document.querySelector<HTMLElement>('.flowMap')
  map?.focus({preventScroll:true});map?.scrollIntoView({block:'center'});return
  }
- if(a==='review'){h.go('/cart/reconcile');return}
  if(a==='cart'||a==='kit'){h.go('/'+a);return}
  const p=h.cart
  if(a==='cancel')proposal=null

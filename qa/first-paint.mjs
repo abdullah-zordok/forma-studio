@@ -59,6 +59,32 @@ try {
     await page.close()
   }
 
+  const cart = await browser.newPage({ reducedMotion: 'reduce' })
+  const cartScripts = []
+  cart.on('request', r => {
+    if (r.resourceType() === 'script') cartScripts.push(new URL(r.url()).pathname)
+  })
+  await cart.goto(server.resolvedUrls.local[0] + 'cart')
+  await cart.locator('.emptyCart').waitFor()
+  assert.ok(!cartScripts.some(src => /\/(desk-tools|flow|viewer|trip|workspace-ui)-/.test(src)),
+    'empty cart must not load the planner, viewer or comparison tools')
+  await cart.locator('[data-a="go/kit"]:visible').first().click()
+  await cart.locator('[data-a="save"]:visible').first().click()
+  await cart.locator('.cartTools').waitFor()
+  cartScripts.length = 0
+  await cart.reload()
+  await cart.locator('.cartTools').waitFor()
+  assert.ok(!cartScripts.some(src => /\/(desk-tools|flow)-/.test(src)), 'kit does not need desk or setup')
+  const download = cart.waitForEvent('download')
+  await cart.locator('[data-a="download"]').click()
+  assert.equal((await download).suggestedFilename(), 'Forma.txt')
+  await cart.locator('[data-flow="review"]').first().click()
+  await cart.locator('.purchaseFlow').waitFor()
+  await cart.goBack()
+  await cart.locator('.cartTools').waitFor()
+  await cart.close()
+  console.log('Empty cart, kit reload, download, availability and back passed')
+
   // A cold planner should work without fetching the checkout and setup screens.
   const desk = await browser.newPage({ reducedMotion: 'reduce' })
   const errors = []
