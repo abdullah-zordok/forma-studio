@@ -23,7 +23,8 @@ import {screen,lift,frames,panel} from './domain.ts'
 import * as displays from './frame-ui'
 import * as deskStore from './desk-store'
 import {sizes,watts} from './desk.ts'
-import {illustration} from './accessories'
+let illustrations:typeof import('./accessories')|undefined
+let energy:typeof import('./energy-ui')|undefined
 import {editions,goalValid,suggest,uses,savedValid,type Saved,type Goal} from './domain.ts'
 import {createElement, ShoppingBag,Search,Globe,ArrowLeft,ArrowRight,ChevronLeft,ChevronRight, RotateCcw,ZoomIn,Layers,SlidersHorizontal,Check,X,Plus,Minus,Share2,Printer,Headphones,Box,Columns2,MoveHorizontal,Info, List,Rotate3d} from 'lucide'
 import {devices,extras,price,stock,total,check,change,valid,fresh,grams,type Kit} from './domain.ts'
@@ -215,12 +216,12 @@ function explainAccessory(i:number){
  status==='model'&&x.models?t('يلائم ','Fits ')+x.models.map(d=>devices[d].name).join(' / '):
  status==='unknown'?t('لا تتوفر مواصفات كافية لتأكيد التوافق.','There is not enough information to confirm compatibility.'):
  t('يدعم الجهاز ','Device supports ')+supported
- modal(x.name,'<section class="rejection"><div>'+illustration(i)+'<div><bdi>'+D().name+'</bdi><strong>'+reason(i)+'</strong></div></div><p>'+note+'</p><p>'+t('لم يتغيّر إجمالي الباقة','Kit total unchanged')+' · '+money(total(k))+'</p>'+
+ modal(x.name,'<section class="rejection"><div>'+illustrations!.illustration(i)+'<div><bdi>'+D().name+'</bdi><strong>'+reason(i)+'</strong></div></div><p>'+note+'</p><p>'+t('لم يتغيّر إجمالي الباقة','Kit total unchanged')+' · '+money(total(k))+'</p>'+
  B('showCompatible',t('عرض الملحقات المتوافقة','Show compatible accessories'),'primary')+'</section>')
 }
 function accessory(i:number){
  const x=extras[i],ok=check(k.d,i)==='ok',chosen=k.a.includes(i)
- return B('add'+i,illustration(i)+'<span><bdi>'+x.name+'</bdi><small>'+[x.plug,x.cap&&caps()[x.cap],reason(i)].filter(Boolean).join(' · ')+'</small></span>'+(i===2?'':money(x.price))+icon(chosen?Check:ok?Plus:Info),'extra '+(chosen?'sel':''))
+ return B('add'+i,illustrations!.illustration(i)+'<span><bdi>'+x.name+'</bdi><small>'+[x.plug,x.cap&&caps()[x.cap],reason(i)].filter(Boolean).join(' · ')+'</small></span>'+(i===2?'':money(x.price))+icon(chosen?Check:ok?Plus:Info),'extra '+(chosen?'sel':''))
 }
 function summary(v:Kit){
  const left=studio.stockLeft(v)
@@ -346,6 +347,8 @@ function render(){
  ++request
  app.removeAttribute('aria-busy')
  const page=path()
+ if(page==='energy'&&!energy)return loadTools(import('./energy-ui'),m=>{energy=m;render()})
+ if(page==='kit'&&!illustrations)return loadTools(import('./accessories'),m=>{illustrations=m;render()})
  if(page==='compare'){
   const mode=new URLSearchParams(location.search).get('view')
   if(mode==='workspace'&&!workspace)return loadTools(import('./workspace-ui'),module=>{workspace=module;render()})
@@ -373,7 +376,7 @@ function render(){
   const actions=studio.controls('cart',cart,k.d)
   return deskCart?tools!.planner.receipt()+actions:basket!.basket(cart,actions,{heading,summary,icon,B,printIcon:icon(Printer)})
  }
- app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(needsFlow?flow!.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?cartPage():home())+(needsFlow||isCart?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(page==='energy'?energy!.page(deskStore.desk):needsFlow?flow!.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?cartPage():home())+(needsFlow||isCart?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
  const el=document.getElementById('viewer')
  if(el)withViewer(el,v=>{
   el.removeAttribute('aria-busy')
@@ -382,6 +385,7 @@ function render(){
   if(v.selected()>=0)part(v.selected(),false)
  })
  app.querySelectorAll('button:is(.choices *, .swatches *, .extra)').forEach(b=>b.setAttribute('aria-pressed',String(b.matches('.sel,.chosen'))))
+ if(page==='energy')energy!.bind(deskStore.desk)
  displays.bindFrame(render);thumbs(app);trip?.bind(compareIds);workspace?.bind();if(page==='desk')tools!.planner.bind(render)
  barObserver.disconnect()
  fixedBar=app.querySelector<HTMLElement>(dockSelector)
@@ -435,7 +439,7 @@ function handle(a:string,btn:HTMLElement){
  if(a.startsWith('load:')){const v=saved[Number(a.split(':')[1])];k=structuredClone(v.kit);alias=v.name;goal=v.goal;view?.reset();notice='';undo=null;go('/kit');return}
  if(a.startsWith('erase:')){modal(t('حذف هذه الباقة؟','Delete this kit?'),B('delete:'+a.split(':')[1],t('حذف','Delete'),'outline'));return}
  if(a.startsWith('delete:')){saved.splice(Number(a.split(':')[1]),1);render();library();return}
- if(studio.action(action,n,{modal,render,cart,d:k.d,arc:arcSelection(),clearCart:()=>replaceCart(null)}))return
+ if(studio.action(action,n,{modal,render,cart,audit:tools?.planner.audit,d:k.d,arc:arcSelection(),clearCart:()=>replaceCart(null)}))return
  if(a==='close')return
  if(a==='lang'){en=!en;render();return}
  if(a==='undo'&&undo){
@@ -503,7 +507,12 @@ function handle(a:string,btn:HTMLElement){
  break
  case 'diff':diff=!diff;break
  case 'stock':modal(t('نفد المخزون','Sold out'),B('go/customize',t('اختر لونًا آخر','Choose another finish'),'outline'));return
- case 'extra':go('/kit');modal(extras[n].name,accessory(n));return
+ case 'extra':{
+ const show=()=>{go('/kit');modal(extras[n].name,accessory(n))}
+ if(illustrations)show()
+ else loadTools(import('./accessories'),m=>{illustrations=m;show()})
+ return
+ }
  case 'add':
 
  k.a=k.a.includes(n)?k.a.filter(i=>i!==n):[...k.a,n];break

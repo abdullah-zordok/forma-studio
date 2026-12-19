@@ -186,3 +186,9 @@ body:has(.deskDock) footer{margin-bottom:145px}
  }
 }
 
+
+.deskHead .energyLink{margin-inline-end:auto;padding:0 12px;color:var(--blue);background:#e6f1ff;min-height:44px;font-size:14px}
+.energyLink bdi{font-size:12px;border:1px solid currentColor;border-radius:5px;line-height:1.35;padding:1px 4px}
+.readings .overLimit,.readings .overLimit strong{color:#9e310e}
+@media(max-width:1060px){.deskHead:has(.energyLink){flex-wrap:wrap}.deskHead .energyLink{margin-inline-start:auto;margin-inline-end:0}.deskHead .energyLink+div{margin-inline-start:auto}}
+@media(max-width:640px){.deskHead .energyLink+div{width:100%;justify-content:space-between}}

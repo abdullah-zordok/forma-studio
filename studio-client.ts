@@ -1,5 +1,5 @@
 import {store,current,exclusive} from './sync.ts'
-import {audit} from './check.ts'
+import type {audit} from './check.ts'
 import {eligible} from './commerce.ts'
 import {remaining,parts,owned} from './commerce.ts'
 import {type Kit,type Goal,type Saved,devices,editions,frames} from './domain.ts'
@@ -111,7 +111,7 @@ function commitOrder(h:Hooks,resume:boolean){
   if(!clearing)h.modal('Forma Studio',t('تعذر حفظ الطلب. تحقّق من السلة والتخزين.','Order not saved. Check cart and storage.'))
  }).finally(()=>{busy=false})
 }
-type Hooks={modal:(a:string,b:string)=>void,render:()=>void,clearCart:()=>void,arc:Comparison,d:number,cart:Kit|null}
+type Hooks={audit?:typeof audit,modal:(a:string,b:string)=>void,render:()=>void,clearCart:()=>void,arc:Comparison,d:number,cart:Kit|null}
 export function action(a:string,n:number,h:Hooks){
  const {modal,render,arc,cart}=h
  const show=(text:string)=>modal('Forma Studio','<p>'+text+'</p>')
@@ -155,7 +155,7 @@ export function action(a:string,n:number,h:Hooks){
  if(a==='checkout'){
  const json=JSON.stringify(p)
  if(pending?.json!==json)pending={id:crypto.randomUUID(),json}
- const warnings=p.kind==='desk'?audit(p.desk).list.length:0
+ const warnings=p.kind==='desk'?h.audit!(p.desk).list.length:0
  modal(t('طلب تجريبي دون دفع أو شحن','Demo order · no payment or shipping'),'<p>'+label(p)+'</p><p>'+value(p)+'</p>'+(warnings?'<p>'+t('تنبيهات المكتب ','Desk warnings ')+warnings+'</p>':'')+button('placeOrder',t('تأكيد الطلب التجريبي','Confirm demo order'),'primary'))
  return true
  }
