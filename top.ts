@@ -1,4 +1,4 @@
-import {colors} from './model'
+import {colors} from './palette'
 import type {Item} from './desk'
 import {monitor} from './frame-art'
 import {devices,screen,baseSize,panel,lift} from './domain.ts'

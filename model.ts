@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-export const colors=['#c9ced1','#343b40','#2765ad']
+import {colors} from './palette'
 export const badges=['mark','inverse'].map(name=>{
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128
  const image=new Image();image.src='/brand/'+name+'.svg'

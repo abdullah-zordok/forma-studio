@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {model,colors,badges} from './model'
+import {model,badges} from './model'
+import {colors} from './palette'
 let renderer:T.WebGLRenderer|undefined
 try{
  const canvas=document.createElement('canvas'),context=canvas.getContext('webgl2',{alpha:true,antialias:true})
