@@ -1,7 +1,8 @@
 import {top} from './top.ts'
 import {type Desk,validDesk,inspect,partName,products} from './desk.ts'
-import {board} from './planner.ts'
-import {snapshot} from './desk-store.ts'
+import {planner} from './desk-tools'
+import {snapshot,count} from './desk-store.ts'
+import {Box,Printer,Download,ShoppingBag} from 'lucide'
 import {routes} from './wires.ts'
 import {audit} from './check.ts'
 import {titles,detail} from './review.ts'
@@ -10,6 +11,8 @@ import {screen,type Kit,change,devices,editions,extras,price,check} from './doma
 import {type Order,type Purchase,amount,units,restock,remaining} from './commerce.ts'
 import {current,exclusive} from './sync.ts'
 import './flow.css'
+
+export {planner}
 
 export type Context={cart:Purchase|null,orders:Order[],thumbnail:(i:number,c:number,p:number)=>string,
  go:(s:string)=>void,render:()=>void,replace:(p:Purchase|null)=>void}
@@ -27,6 +30,16 @@ let undo:{was:Purchase|null,now:Purchase}|null=null
 let error='',busy=false
 export function resetView(){installation=undefined;selected=undefined;focus=-1;proposal=null;undo=null;error=''}
 export function isFlow(){return setup()||ready()||location.pathname==='/cart/reconcile'}
+type CartUI={
+ heading:(title:string)=>string
+ summary:(kit:Kit)=>string
+ icon:(shape:typeof Box)=>string
+ B:(action:string,label:string,cls:string)=>string
+}
+export function basket(cart:Kit|null,actions:string,{heading,summary,icon,B}:CartUI){
+ if(count())return planner.receipt()+actions
+ return '<div class="cartHeading">'+heading(t('سلّة تجريبية','Demo cart'))+B('library',icon(Box)+t('باقاتي','Saved kits'),'outline')+'</div>'+(cart?`<div class="split">${summary(cart)}<div class="cartTools">${B('edit',t('تعديل الباقة','Edit kit'),'primary')}${B('print',icon(Printer)+t('طباعة الملخص','Print summary'),'outline')}${B('download',icon(Download)+t('تنزيل المواصفات','Download specs'),'outline')}${B('remove',t('إفراغ السلة','Clear cart'),'more')}${actions}</div></div>`:'<section class="emptyCart">'+icon(ShoppingBag)+'<h2>'+t('السلة فارغة','Your cart is empty')+'</h2><p>'+t('اختر جهازًا وملحقاته، ثم احفظ الباقة في السلة.','Choose a device and accessories, then save the kit to your cart.')+'</p>'+B('go/kit',t('كوّن باقتك','Build your kit'),'primary')+'</section>'+actions)
+}
 function lines(k:Kit,n:Kit,orders:Order[],p:Purchase,q:Purchase){
  const stock=remaining(n,orders)
  const addons=[...new Set([...k.a,...n.a])]
@@ -65,7 +78,6 @@ export function page(h:Context){
 export function handle(a:string,h:Context){
  if(busy)return
  if(a==='reload'){location.reload();return}
- if(a==='ready'){h.go('/readiness');return}
  if(a==='plan'||a==='check'){h.go('/desk'+(a==='check'?'?view=check':''));return}
  if(a.startsWith('setup:')){editSetup(a,h);return}
  if(a.startsWith('jump:')){
@@ -121,7 +133,7 @@ export function handle(a:string,h:Context){
 function map(s:Desk){
  const {list}=audit(s)
  const targets=focus<0?list.flatMap(x=>x.ids):[focus]
- return '<div class="flowMap" tabindex="-1">'+board(s,true,'deskCheck',focus,targets)+
+ return '<div class="flowMap" tabindex="-1">'+planner.board(s,true,'deskCheck',focus,targets)+
  list.map(x=>'<div class="flowIssue '+(x.hard?'blocked':'')+'"><strong>'+
  (x.hard?t('مانع','Blocker'):t('تنبيه','Warning'))+' · '+titles()[x.reason]+'</strong> '+detail(x,s,0)+
  x.ids.map(d=>btn('pin:'+d,partName(d),'link')).join('')+'</div>').join('')+

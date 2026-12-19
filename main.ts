@@ -23,7 +23,7 @@ import * as deskStore from './desk-store'
 import {sizes,watts} from './desk.ts'
 import {illustration} from './accessories'
 import {editions,goalValid,suggest,uses,savedValid,type Saved,type Goal} from './domain.ts'
-import {createElement, ShoppingBag,Search,Globe,ArrowLeft,ArrowRight,ChevronLeft,ChevronRight, RotateCcw,ZoomIn,Layers,SlidersHorizontal,Check,X,Plus,Minus,Share2,Printer,Download,Headphones,Box,Columns2,MoveHorizontal,Info, List,Rotate3d} from 'lucide'
+import {createElement, ShoppingBag,Search,Globe,ArrowLeft,ArrowRight,ChevronLeft,ChevronRight, RotateCcw,ZoomIn,Layers,SlidersHorizontal,Check,X,Plus,Minus,Share2,Headphones,Box,Columns2,MoveHorizontal,Info, List,Rotate3d} from 'lucide'
 import {devices,extras,price,stock,total,check,change,valid,fresh,grams,type Kit} from './domain.ts'
 import {colors} from './palette'
 const app=document.querySelector<HTMLElement>('#app')!,dialog=document.querySelector('dialog')!
@@ -129,7 +129,7 @@ function tryReplace(p:Purchase|null){
 }
 const flowContext=()=>({cart:studio.purchase(cart),orders:studio.historyOrders(),thumbnail,go,render,replace:replaceCart})
 function route(){
- tools?.flow.resetView()
+ flow?.resetView()
  if(dialog.open)dialog.close()
  const recall=history.state?.comparison
  if(recall){diff=recall.diff;if(recall.ids.every((id:number)=>editions.includes(id)))compareIds=recall.ids}
@@ -296,11 +296,6 @@ function kit(){
  ${goal?'<div class="budget '+(over?'alert':'')+'">'+(over?t('تجاوز الميزانية بمقدار ','Over by ')+money(total(k)-goal.limit):t('ضمن الميزانية ','Within ')+money(goal.limit))+B('advisor',t('اقتراح','Review'),'link')+I('cancelGoal',X,t('إزالة الميزانية','Remove budget'))+'</div>':''}</div>
  ${screen(k.d)?'<button class="more" data-d="framePreview">'+t('معاينة مكتب بالشاشة','Preview monitor desk')+'</button>':''}<button class="more" data-d="import">${icon(Plus)}${k.d===10?t('أضف الزوج إلى مكتبك','Add pair to desk'):t('أضف وحدة إلى مكتبك','Add one to your desk')}</button>${B('share',icon(Share2)+t('مشاركة التكوين','Share configuration'),'more')}</div></div>`
 }
-function basket(){
- const actions=studio.controls('cart',cart,k.d)
- if(deskStore.count())return tools!.planner.receipt()+actions
- return '<div class="cartHeading">'+heading(t('سلّة تجريبية','Demo cart'))+B('library',icon(Box)+t('باقاتي','Saved kits'),'outline')+'</div>'+(cart?`<div class="split">${summary(cart)}<div class="cartTools">${B('edit',t('تعديل الباقة','Edit kit'),'primary')}${B('print',icon(Printer)+t('طباعة الملخص','Print summary'),'outline')}${B('download',icon(Download)+t('تنزيل المواصفات','Download specs'),'outline')}${B('remove',t('إفراغ السلة','Clear cart'),'more')}${actions}</div></div>`:'<section class="emptyCart">'+icon(ShoppingBag)+'<h2>'+t('السلة فارغة','Your cart is empty')+'</h2><p>'+t('اختر جهازًا وملحقاته، ثم احفظ الباقة في السلة.','Choose a device and accessories, then save the kit to your cart.')+'</p>'+B('go/kit',t('كوّن باقتك','Build your kit'),'primary')+'</section>'+actions)
-}
 // A budget message or expanded warning can change the fixed bar's height.
 const dockSelector='.kit .dock,.deskDock,.planner.result .sum'
 let fixedBar:HTMLElement|null=null
@@ -324,12 +319,15 @@ app.addEventListener('focusin',()=>{
 })
 type DeskTools=typeof import('./desk-tools')
 let tools:DeskTools|undefined
+let flow:typeof import('./flow')|undefined
 let request=0
-function withDeskTools(run:(modules:DeskTools)=>void){
- if(tools){run(tools);return}
+function withDeskTools(run:(modules:DeskTools)=>void,needsFlow=false){
+ if(tools&&(!needsFlow||flow)){run(tools);return}
  const id=++request
  app.setAttribute('aria-busy','true')
- import('./desk-tools').then(modules=>{
+ // Both entries expose the same planner. A direct purchase link loads both in parallel.
+ const pending=needsFlow?import('./flow').then(module=>flow=module):import('./desk-tools')
+ pending.then(modules=>{
   tools=modules
   if(id!==request)return
   app.removeAttribute('aria-busy')
@@ -345,8 +343,9 @@ function render(){
  ++request
  app.removeAttribute('aria-busy')
  const page=path()
- if(!tools&&['desk','cart','setup','readiness'].includes(page)){
-  withDeskTools(render)
+ const needsFlow=['cart','setup','readiness'].includes(page)
+ if((page==='desk'&&!tools)||(needsFlow&&!flow)){
+  withDeskTools(render,needsFlow)
   return
  }
  const current=document.activeElement as HTMLElement|null
@@ -356,8 +355,7 @@ function render(){
  const index=action&&current?Array.from(app.querySelectorAll(selector)).indexOf(current):-1
  gallery.disconnect()
  view?.stop();save();document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl'
- const flow=tools?.flow
- app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(flow?.isFlow()?flow.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+(flow?.isFlow()||page==='cart'?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(flow?.isFlow()?flow.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?flow!.basket(cart,studio.controls('cart',cart,k.d),{heading,summary,icon,B}):home())+(flow?.isFlow()||page==='cart'?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
  const el=document.getElementById('viewer')
  if(el)withViewer(el,v=>{
   el.removeAttribute('aria-busy')
@@ -515,7 +513,13 @@ dialog.onsubmit=e=>{e.preventDefault();if(document.getElementById('advisor'))off
 document.onclick=e=>{
  if(studio.interrupted()&&!(e.target as Element).closest('[data-a=resume],[data-a=refresh],[data-a=lang],[data-a=close]')){e.preventDefault();return}
  const task=(e.target as Element).closest<HTMLElement>('[data-flow]')
- if(task){e.preventDefault();withDeskTools(({flow})=>flow.handle(task.dataset.flow!,flowContext()));return}
+ if(task){
+  e.preventDefault()
+  const action=task.dataset.flow!
+  if(action==='ready')go('/readiness')
+  else flow?.handle(action,flowContext())
+  return
+ }
  const deskButton=(e.target as Element).closest<HTMLElement>('[data-d]')
  if(deskButton){e.preventDefault();withDeskTools(({planner})=>planner.command(deskButton.dataset.d!,{render,go,modal,kit:k,hasCart:!!cart,replace:tryReplace}));return}
  const btn=(e.target as Element).closest<HTMLElement>('[data-a]');if(btn){e.preventDefault();handle(btn.dataset.a!,btn)}}

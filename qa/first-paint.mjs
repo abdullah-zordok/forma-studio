@@ -51,12 +51,56 @@ try {
       assert.ok(counts.every(n => n === 2), path + ' badges ready before first draw: ' + counts)
       if (path === '/') {
         const assets = await page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name))
-        assert.ok(!assets.some(url => url.includes('/desk-tools-')), 'defer desk tools on home')
+        assert.ok(!assets.some(url => url.includes('/desk-tools-') || url.includes('/flow-')), 'defer desk tools on home')
       }
       console.log(fallback ? '2D' : 'WebGL', path, counts.length, 'canvases ready on first draw')
     }
     assert.deepEqual(errors, [])
     await page.close()
+  }
+
+  // A cold planner should work without fetching the checkout and setup screens.
+  const desk = await browser.newPage({ reducedMotion: 'reduce' })
+  const errors = []
+  desk.on('pageerror', e => errors.push(e.message))
+  const scripts = []
+  desk.on('request', request => {
+    if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname)
+  })
+  const flowFile = /\/flow-[\w-]+\.js$/
+  let release
+  const hold = new Promise(resolve => { release = resolve })
+  await desk.route(flowFile, async route => {
+    await hold
+    await route.continue()
+  })
+  try {
+    await desk.goto(server.resolvedUrls.local[0] + 'desk')
+    await desk.locator('.deskDock').waitFor()
+    assert.ok(scripts.some(url => url.includes('/desk-tools-')))
+    assert.ok(!scripts.some(url => flowFile.test(url)), 'defer purchase tools on the desk')
+    const open = desk.locator('[data-flow="ready"]')
+    const pending = desk.waitForRequest(flowFile)
+    await open.click()
+    await pending
+    await desk.goBack()
+    await desk.waitForURL('**/desk')
+    const loaded = desk.waitForEvent('requestfinished', request => flowFile.test(request.url()))
+    release()
+    await loaded
+    await desk.waitForLoadState('networkidle')
+    assert.equal(await desk.locator('#app').getAttribute('aria-busy'), null)
+    assert.equal(await desk.locator('.purchaseFlow').count(), 0)
+    await open.click()
+    await desk.locator('.purchaseFlow').waitFor()
+    await desk.locator('[data-a="go/cart"]:visible').first().click()
+    await desk.locator('.emptyCart').waitFor()
+    assert.equal(scripts.filter(url => flowFile.test(url)).length, 1)
+    assert.deepEqual(errors, [])
+    console.log('Cold desk, back during readiness load, reopen and cart reuse passed')
+  } finally {
+    release()
+    await desk.close()
   }
 } finally {
   await browser?.close()
