@@ -40,6 +40,7 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  if(cached){canvas.width=cached.width;canvas.height=cached.height;ctx.drawImage(cached,0,0);return}
  const obj=model(kind,c,p,air,mini),root=obj.root
  const ray=new T.Raycaster()
+ let width=0,height=0
  function render(){
  if(!small){
  el.classList.toggle('closeup',zoom>1)
@@ -55,6 +56,7 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  }
  const w=el.clientWidth,h=el.clientHeight
  if(!w||!h)return
+ width=w;height=h
  const ratio=Math.min(Math.max(devicePixelRatio,!small&&zoom>1?1.5:1),2)
  canvas.width=w*ratio;canvas.height=h*ratio
  const a=small?start:angle,s=small?0:spread
@@ -165,7 +167,11 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  }
  function dispose(){root.traverse(m=>{if(m instanceof T.Mesh){m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}})}
  if(small){render();dispose();if(cache.size>26)cache.clear();cache.set(key,canvas);return}
- paint=render;const observer=new ResizeObserver(render);observer.observe(el);render()
+ paint=render
+ const observer=new ResizeObserver(()=>{
+  if(width!==el.clientWidth||height!==el.clientHeight)render()
+ })
+ observer.observe(el);render()
  let last:number|null=null
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);last=e.clientX}
  canvas.onpointermove=e=>{if(last!==null){move((e.clientX-last)*.01);last=e.clientX}}

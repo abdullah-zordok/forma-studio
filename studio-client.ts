@@ -5,8 +5,7 @@ import {remaining,parts,owned} from './commerce.ts'
 import {type Kit,type Goal,type Saved,devices,editions,frames} from './domain.ts'
 import {type Order,type Comparison,type Purchase,units,amount} from './commerce.ts'
 import {snapshot} from './desk-store.ts'
-import {evaluateWorkspace} from './workspace.ts'
-import {parseTrip,type Fields} from './listening.ts'
+import type {Fields} from './listening.ts'
 import './studio-client.css'
 const book='forma-book-1'
 let orders:Order[]=[],comparisons:Comparison[]=[]
@@ -111,7 +110,7 @@ function commitOrder(h:Hooks,resume:boolean){
   if(!clearing)h.modal('Forma Studio',t('تعذر حفظ الطلب. تحقّق من السلة والتخزين.','Order not saved. Check cart and storage.'))
  }).finally(()=>{busy=false})
 }
-type Hooks={audit?:typeof audit,modal:(a:string,b:string)=>void,render:()=>void,clearCart:()=>void,arc:Comparison,d:number,cart:Kit|null}
+type Hooks={trip?:typeof import('./trip'),workspace?:typeof import('./workspace-ui'),audit?:typeof audit,modal:(a:string,b:string)=>void,render:()=>void,clearCart:()=>void,arc:Comparison,d:number,cart:Kit|null}
 export function action(a:string,n:number,h:Hooks){
  const {modal,render,arc,cart}=h
  const show=(text:string)=>modal('Forma Studio','<p>'+text+'</p>')
@@ -123,12 +122,12 @@ export function action(a:string,n:number,h:Hooks){
  const numbers=(v:string[])=>v.every(x=>/^[0-9٠-٩۰-۹]{1,6}$/.test(x))
  if(document.querySelector('.ws')){
  const values=Array.from(document.querySelectorAll<HTMLInputElement>('.ws input,.ws select'),el=>el.value.trim())
- if(!numbers(values)||!evaluateWorkspace(values)){show(t('راجع الأبعاد','Check dimensions'));return true}
+ if(!numbers(values)||!h.workspace?.evaluateWorkspace(values)){show(t('راجع الأبعاد','Check dimensions'));return true}
  record.workspace=values
  }
  if(document.querySelector('.tripFields')){
  const v=Array.from(document.querySelectorAll<HTMLInputElement>('.tripFields input'),el=>el.value.trim())
- if(!numbers(v)||!parseTrip(v as Fields).plan){show(t('راجع مدة الرحلة','Check duration'));return true}
+ if(!numbers(v)||!h.trip?.parseTrip(v as Fields).plan){show(t('راجع مدة الرحلة','Check duration'));return true}
  record.trip=v
  }
  if(!comparisons.some(c=>c.diff===record.diff&&String(c.ids)===String(record.ids)&&String(c.workspace)===String(record.workspace)&&String(c.trip)===String(record.trip))){

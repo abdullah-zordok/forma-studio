@@ -1,0 +1,66 @@
+#desk-sessions{--teal:#007766;max-width:1130px;margin:28px auto 56px}
+.dsLine,.dsActions,.dsModel{display:flex;align-items:center;gap:12px}
+.dsLine{justify-content:space-between}
+.dsTitle{margin-bottom:24px}
+.dsTitle h1{font-size:clamp(25px,3vw,43px);letter-spacing:normal;line-height:1.4}
+#desk-sessions :is(button,select){min-height:44px}
+#desk-sessions .outline{flex:none;padding-inline:18px}
+.dsGrid,.dsCards,.dsRow,.dsChange{display:grid;align-items:start}
+.dsGrid{grid-template-columns:1fr 1.05fr;gap:clamp(24px,4vw,60px)}
+.dsCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.dsCard{--accent:var(--blue);background:#edf5ff;padding:18px;border-radius:16px}
+.dsCard+.dsCard{--accent:var(--teal);background:#e8f7f4}
+.dsCard b,.dsRow b{color:var(--accent,var(--blue));font-size:18px}
+.dsCard select{background:#fff;color:inherit;border:1px solid #bac9d4;border-radius:9px;min-width:0;flex:1;padding:0 6px;font:inherit}
+.dsCard output{display:block;text-align:start;font-size:35px;font-weight:700;color:var(--accent);margin-top:10px}
+[dir=rtl] .dsCard output{text-align:right}
+.dsCard output small{color:inherit;font-size:18px}
+.dsCard small,.dsLoad,.dsStatus,.dsNote,.dsModel small{color:#405568;font-size:14px}
+.dsMeter{height:7px;border-radius:8px;background:#cbdce9;overflow:hidden;margin:10px 0}
+.dsMeter i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.dsAlert{color:#982b11!important;font-size:14px}
+#session-diff{margin:18px 0 12px}
+#session-diff .dsLine{padding-block:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.dsChange{grid-template-columns:26% 1fr;gap:6px;padding:5px 0;font-size:15px}
+.dsChange strong{color:#486071}
+.dsActions{margin:16px 0 8px}
+.dsActions .primary{min-height:48px}
+#desk-sessions button:disabled{color:#526373;background:var(--soft);cursor:default}
+.dsRow{grid-template-columns:1fr 17% 17%;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.dsRow:first-child{padding-top:0}
+.dsRow h2,.dsEmpty h2{font-size:20px}
+.dsRow b{text-align:center}
+.dsRow b:last-child{color:var(--teal)}
+.dsRow button{border:1px solid #becbd6;font-size:22px}
+.dsRow [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}
+.dsRow [aria-pressed=true]:last-child{background:var(--teal);border-color:var(--teal)}
+.dsModel{font-weight:700;line-height:1.4}
+.dsModel small{display:block;font-weight:500}
+.dsArt{flex:none;padding:6px;width:60px;height:55px;border-radius:12px;background:var(--soft)}
+.dsArt svg{width:100%;height:100%}
+#desk-sessions .dsDevices .outline{flex:1}
+.dsNote{line-height:1.7;margin-top:12px}
+.dsEmpty{background:var(--soft);padding:25px;border-radius:16px;margin-bottom:20px}
+.dsEmpty .primary{width:auto;margin-top:16px}
+#desk-sessions :focus-visible{outline:3px solid #0048b3;outline-offset:3px}
+@media(max-width:940px){.dsGrid{grid-template-columns:100%;gap:18px}}
+@media(max-width:580px){
+ #desk-sessions{margin:14px auto 30px}
+ #desk-sessions .outline{padding-inline:10px;font-size:14px}
+ .dsTitle{margin-bottom:14px}
+ .dsCards{gap:8px}
+ .dsCard{padding:10px;line-height:1.45}
+ .dsCard select{padding-inline:4px;font-size:16px}
+ .dsCard output{font-size:28px;margin-top:6px}
+ .dsCard small,.dsLoad,.dsStatus,.dsModel small{font-size:13px}
+ .dsLine,.dsActions,.dsModel{gap:7px}
+ .dsLoad{font-size:12px}
+ .dsRow{padding:10px 0;gap:8px}
+ .dsRow h2{font-size:16px}
+ .dsArt{width:42px;height:42px;padding:4px}
+ .dsModel{font-size:14px}
+ #session-diff{margin:6px 0}
+ .dsChange{padding:3px 0;font-size:14px}
+ .dsActions{margin:10px 0 4px}
+}
+.dsNoHub{height:7px;margin:10px 0}

@@ -85,3 +85,4 @@ export function bind(){
  document.getElementById('wsExample')!.onclick=()=>{save([...example]);bind()}
  draw(values)
 }
+export {evaluateWorkspace}

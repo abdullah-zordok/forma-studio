@@ -1,1 +1,10 @@
+// Preserve the CSS cascade on direct links and when tools are loaded later.
+import './retain.css'
+import './review.css'
+import './desk-compare.css'
+import './upgrade.css'
+import './transfer.css'
+import './guide.css'
+import './planner.css'
+import './cables.css'
 export * as planner from './planner'

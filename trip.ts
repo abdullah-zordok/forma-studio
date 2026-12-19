@@ -69,3 +69,4 @@ export function bind(ids:number[]){
  values(ids)
 }
 export function reset(ids:number[]){remember(ids,[...defaults]);bind(ids)}
+export {parseTrip}

@@ -1,19 +1,7 @@
-// Preserve the CSS cascade on direct links and when tools are loaded later.
-import './retain.css'
-import './review.css'
-import './desk-compare.css'
-import './upgrade.css'
-import './transfer.css'
-import './guide.css'
-import './planner.css'
-import './cables.css'
-import './flow.css'
 import {store,current as freshSnapshot} from './sync.ts'
 import {type Purchase} from './commerce.ts'
 import {mountCloud} from './cloud/client.ts'
 import * as studio from './studio-client.ts'
-import './workspace.css'
-import './trip.css'
 let workspace:typeof import('./workspace-ui')|undefined
 let trip:typeof import('./trip')|undefined
 import '@fontsource-variable/cairo'
@@ -24,6 +12,7 @@ import * as displays from './frame-ui'
 import * as deskStore from './desk-store'
 import {sizes,watts} from './desk.ts'
 let illustrations:typeof import('./accessories')|undefined
+let sessions:typeof import('./sessions-ui')|undefined
 let energy:typeof import('./energy-ui')|undefined
 import {editions,goalValid,suggest,uses,savedValid,type Saved,type Goal} from './domain.ts'
 import {createElement, ShoppingBag,Search,Globe,ArrowLeft,ArrowRight,ChevronLeft,ChevronRight, RotateCcw,ZoomIn,Layers,SlidersHorizontal,Check,X,Plus,Minus,Share2,Printer,Headphones,Box,Columns2,MoveHorizontal,Info, List,Rotate3d} from 'lucide'
@@ -51,7 +40,11 @@ function save(){
 const t=(ar:string,eng:string)=>en?eng:ar
 const num=(v:number)=>v.toLocaleString(t('ar-SA-u-nu-latn','en-US'))
 const money=(v:number)=>'<bdi>'+num(v)+' '+t('ر.س','SAR')+'</bdi>'
-const icon=(i:typeof Search)=>createElement(i,{width:20,height:20,'stroke-width':1.75}).outerHTML
+const icons=new Map<typeof Search,string>()
+function icon(i:typeof Search){
+ if(!icons.has(i))icons.set(i,createElement(i,{width:20,height:20,'stroke-width':1.75}).outerHTML)
+ return icons.get(i)!
+}
 const arrow=()=>icon(en?ArrowRight:ArrowLeft)
 const B=(action:string,text:string,cls='',label='')=>`<button data-a="${action}" class="${cls}" ${label?'aria-label="'+label+'" title="'+label+'"':''}>${text}</button>`
 const I=(action:string,i:typeof Search,label:string,cls='')=>B(action,icon(i),'icon '+cls,label)
@@ -347,6 +340,7 @@ function render(){
  ++request
  app.removeAttribute('aria-busy')
  const page=path()
+ if(page==='desk-sessions'&&!sessions)return loadTools(import('./sessions-ui'),m=>{sessions=m;render()})
  if(page==='energy'&&!energy)return loadTools(import('./energy-ui'),m=>{energy=m;render()})
  if(page==='kit'&&!illustrations)return loadTools(import('./accessories'),m=>{illustrations=m;render()})
  if(page==='compare'){
@@ -376,7 +370,7 @@ function render(){
   const actions=studio.controls('cart',cart,k.d)
   return deskCart?tools!.planner.receipt()+actions:basket!.basket(cart,actions,{heading,summary,icon,B,printIcon:icon(Printer)})
  }
- app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(page==='energy'?energy!.page(deskStore.desk):needsFlow?flow!.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?cartPage():home())+(needsFlow||isCart?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(page==='desk-sessions'?sessions!.page(deskStore.desk):page==='energy'?energy!.page(deskStore.desk):needsFlow?flow!.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?cartPage():home())+(needsFlow||isCart?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
  const el=document.getElementById('viewer')
  if(el)withViewer(el,v=>{
   el.removeAttribute('aria-busy')
@@ -385,6 +379,7 @@ function render(){
   if(v.selected()>=0)part(v.selected(),false)
  })
  app.querySelectorAll('button:is(.choices *, .swatches *, .extra)').forEach(b=>b.setAttribute('aria-pressed',String(b.matches('.sel,.chosen'))))
+ if(page==='desk-sessions')sessions!.bind(deskStore.desk)
  if(page==='energy')energy!.bind(deskStore.desk)
  displays.bindFrame(render);thumbs(app);trip?.bind(compareIds);workspace?.bind();if(page==='desk')tools!.planner.bind(render)
  barObserver.disconnect()
@@ -439,7 +434,7 @@ function handle(a:string,btn:HTMLElement){
  if(a.startsWith('load:')){const v=saved[Number(a.split(':')[1])];k=structuredClone(v.kit);alias=v.name;goal=v.goal;view?.reset();notice='';undo=null;go('/kit');return}
  if(a.startsWith('erase:')){modal(t('حذف هذه الباقة؟','Delete this kit?'),B('delete:'+a.split(':')[1],t('حذف','Delete'),'outline'));return}
  if(a.startsWith('delete:')){saved.splice(Number(a.split(':')[1]),1);render();library();return}
- if(studio.action(action,n,{modal,render,cart,audit:tools?.planner.audit,d:k.d,arc:arcSelection(),clearCart:()=>replaceCart(null)}))return
+ if(studio.action(action,n,{modal,render,cart,audit:tools?.planner.audit,workspace,trip,d:k.d,arc:arcSelection(),clearCart:()=>replaceCart(null)}))return
  if(a==='close')return
  if(a==='lang'){en=!en;render();return}
  if(a==='undo'&&undo){

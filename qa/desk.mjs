@@ -67,7 +67,7 @@ export async function testDesk(browser,port){
  await click('go/');await click('open'+d);await shot(name)
  await click('parts');await modal('point1');await page.waitForSelector('aside');await click('hide')
  }
- await click('go/kit');await desk('import');assert.equal(await page.locator('.piece').count(),5)
+ await click('go/kit');await desk('import');await page.waitForSelector('#surface');assert.equal(await page.locator('.piece').count(),5)
  await page.evaluate(()=>localStorage.setItem('forma-layout-1','bad'))
  await page.reload();await page.waitForSelector('#surface');assert.match(await text('.deskPrice'),/2,465/)
  await page.evaluate(()=>{
@@ -77,6 +77,8 @@ export async function testDesk(browser,port){
  await goto('/cart')
  assert.match(await text('.sum'),/1,298/)
  await click('library');await click('load:0');await desk('import')
+ // The kit opens the planner through an asynchronous module import.
+ await page.waitForSelector('#surface')
  assert.equal(await page.locator('.piece').count(),6)
  await page.reload();await page.waitForSelector('.deskPrice')
  assert.equal(await page.locator('.piece').count(),6)

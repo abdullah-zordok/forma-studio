@@ -36,8 +36,14 @@ export function model(kind:number,c:number,p:number,air=false,mini=false){
  const map=new T.CanvasTexture(badges[Number(dark)])
  map.colorSpace=T.SRGBColorSpace
  return add(parent,new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),x,y,z)}
+ // Reuse identical parts only within this scene, including mirrored earcups.
+ const shapes=new Map<string,T.BufferGeometry>()
+ function shared(key:string,build:()=>T.BufferGeometry){
+  if(!shapes.has(key))shapes.set(key,build())
+  return shapes.get(key)!
+ }
  function box(g:T.Object3D,m:T.Material,w:number,h:number,d:number,r:number,x=0,y=0,z=0){
- return add(g,new RoundedBoxGeometry(w,h,d,4,r),m,x,y,z)}
+ return add(g,shared([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,4,r)),m,x,y,z)}
  function point(g:T.Object3D,x:number,y:number,z:number){let o=new T.Object3D();g.add(o);o.position.set(x,y,z);points.push(o)}
  if(kind===3){
  const dome=new T.SphereGeometry(1,96,48,0,Math.PI*2,0,Math.PI/2)
@@ -122,8 +128,11 @@ export function model(kind:number,c:number,p:number,air=false,mini=false){
  const layer=(offset:number)=>{let group=new T.Group();cup.add(group);layers.push([group,offset]);return group}
  const shell=layer(.53),mesh=layer(-.12),pad=layer(-.65)
  function turn(group:T.Group,m:T.Material,profile:number[][],scale=1.21){
- const geo=new T.LatheGeometry((profile[0][0]===0?profile.reverse():profile).map(([x,y])=>new T.Vector2(y,-x)),112)
- geo.rotateZ(Math.PI/2);geo.scale(1,scale,1);add(group,geo,m)}
+ const geo=shared(JSON.stringify([profile,scale]),()=>{
+  const shape=new T.LatheGeometry((profile[0][0]===0?profile.reverse():profile).map(([x,y])=>new T.Vector2(y,-x)),112)
+  return shape.rotateZ(Math.PI/2).scale(1,scale,1)
+ })
+ add(group,geo,m)}
  turn(shell,body,[[0,0],[0,.73],[.02,.78],[.075,.8],[.22,.8],[.31,.78],[.39,.73],[.45,.63],[.482,.49],[.495,0]])
  turn(shell,ink,[[.441,.641],[.458,.637],[.466,.61],[.46,.6]])
  turn(shell,body,[[.459,.616],[.475,.609],[.489,.585],[.51,.49],[.531,.25],[.535,0]])

@@ -89,7 +89,7 @@ export function page(){
  if(!desk.items.some(p=>p.d===selected&&(!routing||p.d!==7)))selected=desk.items.find(i=>!routing||i.d!==7)?.d??-1
  const p=desk.items.find(i=>i.d===selected),valid=inspect(desk).ok
  return `<section class="planner ${routing?'routing':''}">
- <div class="deskHead line"><h1>${t('جهّز مكتبك','Desk planner')}</h1><button data-a="go/energy" class="energyLink">${t('حاسبة الطاقة','Energy calculator')} <bdi>kWh</bdi></button><div><button class="outline" data-flow="ready">${t('جاهزية المكتب','Desk readiness')}</button>${b('plans',ico(FolderOpen)+t('مكاتبي','My desks'))}${b('settings',ico(Settings2)+size(desk.w,desk.h),'outline')}</div></div>
+ <div class="deskHead line"><h1>${t('جهّز مكتبك','Desk planner')}</h1><button data-a="go/desk-sessions" class="modeLink">${t('أوضاع المكتب','Desk modes')}</button><button data-a="go/energy" class="energyLink">${t('حاسبة الطاقة','Energy<span class="energySuffix"> calculator</span>')} <bdi>kWh</bdi></button><div><button class="outline" data-flow="ready">${t('جاهزية المكتب','Desk readiness')}</button>${b('plans',ico(FolderOpen)+t('مكاتبي','My desks'))}${b('settings',ico(Settings2)+size(desk.w,desk.h),'outline')}</div></div>
  <div class="compareEntry">${reviewUI.entry(desk)}${b('guides',ico(Printer)+t('دليل التجهيز','Setup guide'),'link')}${b('duo',t('قارن مكتبين','Compare desks')+' · '+saved.length,'link')}</div>
  <div class="layout">
  <section class="station">
