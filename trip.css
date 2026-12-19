@@ -1,5 +1,3 @@
-.compareModes{display:flex;align-items:center;gap:8px}
-.compareModes .primary,.compareModes .outline{width:auto;min-height:44px;padding-inline:16px}
 .trip{display:grid;grid-template-columns:minmax(290px,1fr) 2fr;gap:4%;margin:25px 0 55px;align-items:start}
 .tripForm{padding:24px;background:#edf4fa;border-radius:20px}
 .tripForm h2{font-size:25px;line-height:1.3;margin:0 0 8px}
@@ -53,8 +51,6 @@ dialog>.thumb{margin:auto;width:132px;height:132px}
 .tripKey{padding:0 0 10px}
 }
 @media(max-width:570px){
-.compareModes{width:100%}
-.compareModes button{flex:1;min-width:0;font-size:13px;padding-inline:5px}
 .trip{margin-top:12px;gap:10px}
 .tripForm h2{font-size:18px}
 .tripForm p{font-size:12px}
