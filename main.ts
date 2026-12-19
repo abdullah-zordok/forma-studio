@@ -1,3 +1,6 @@
+import * as flow from './flow.ts'
+import {store,current as freshSnapshot} from './sync.ts'
+import {type Purchase} from './commerce.ts'
 import {mountCloud} from './cloud/client.ts'
 import * as studio from './studio-client.ts'
 import * as workspace from './workspace-ui'
@@ -32,7 +35,7 @@ try{
  if(valid(s.k))k=clean(s.k);if(valid(s.cart)&&stock(s.cart))cart=clean(s.cart);en=s.en===true}
 }catch{storage=false}
 function save(){
- try{studio.persist(arcSelection());localStorage.setItem(key,JSON.stringify({v:2,en,k,cart,saved,goal}));storage=true}catch{storage=false}
+ try{studio.persist(arcSelection());store(key,JSON.stringify({v:2,en,k,cart,saved,goal}));storage=true}catch{storage=false}
 }
 const t=(ar:string,eng:string)=>en?eng:ar
 const num=(v:number)=>v.toLocaleString(t('ar-SA-u-nu-latn','en-US'))
@@ -71,7 +74,22 @@ function select(i:number){
  if(!sameSeries)view.reset()
  displays.face()
 }
+function replaceCart(p:Purchase|null){
+ if(!freshSnapshot())throw Error('Stale cart')
+ const next=p?.kind==='kit'?p.kit:null
+ const raw=JSON.stringify({v:2,en,k,cart:next,saved,goal})
+ if(planner.count()||p?.kind==='desk'){
+  planner.setCart(p?.kind==='desk'?p.desk:null,p?.kind==='desk'?p.owned:[],[key,raw])
+ }else store(key,raw)
+ cart=next
+}
+function tryReplace(p:Purchase|null){
+ try{replaceCart(p);return true}
+ catch{modal(t('تعذر تحديث السلة','Cart update failed'),'<p role="alert">'+t('لم يُعتمد التغيير. راجع التخزين وأعد تحميل الصفحة.','Change not applied. Check storage and reload.')+'</p>');return false}
+}
+const flowContext=()=>({cart:studio.purchase(cart),orders:studio.historyOrders(),thumbnail,go,render,replace:replaceCart})
 function route(){
+ flow.resetView()
  if(dialog.open)dialog.close()
  const recall=history.state?.comparison
  if(recall){diff=recall.diff;if(recall.ids.every((id:number)=>editions.includes(id)))compareIds=recall.ids}
@@ -112,10 +130,10 @@ function home(){
  const hero=k.d===10?displays.pulseHome(k,options()):screen(k.d)?displays.frameHome(k,options().replace('<div class="options">','').replace(/<\/div>\s*$/,'')):`<div class="studio">${stage()}<section class="panel">
  <div class="line eyebrow"><span>${type(k.d)} · ${t('تجريبي','Demo')}</span>${B('specs',icon(Info)+t('المواصفات','Specs'),'link')}</div>
  <h1 dir="ltr">${D().name}</h1>
- <div class="line pricing"><strong>${money(price(k))}</strong><small>${stock(k)?t('متوفر','In stock'):t('نفد المخزون','Sold out')}</small></div>
+ <div class="line pricing"><strong>${money(price(k))}</strong><small>${studio.stockLeft(k)?t('متوفر','In stock')+' · '+studio.stockLeft(k):t('نفد المخزون','Sold out')}</small></div>
  ${k.d===2?B('open10','Pulse Duo · '+t('زوج مكتبي','Desktop pair')+arrow(),'link'):''}${options()}
  ${undo&&editions.includes(k.d)?'<div role="status" class="editionChange">'+notice+B('undo',t('تراجع','Undo'),'link')+'</div>':''}
- <div class="buy">${B(stock(k)?'go/kit':'stock',t('كوّن باقتك','Build your kit')+arrow(),'primary')}${B('go/compare',icon(Columns2)+t('قارن','Compare'),'outline')}</div>
+ <div class="buy">${B(studio.stockLeft(k)?'go/kit':'stock',t('كوّن باقتك','Build your kit')+arrow(),'primary')}${B('go/compare',icon(Columns2)+t('قارن','Compare'),'outline')}</div>
  ${B('box',icon(Box)+t('ماذا في العلبة؟','What’s in the box?'),'more')}</section></div>
  `
  return hero+`<section class="gallery"><div class="line"><h2>${t('استكشف الأجهزة','Explore devices')}</h2><div class="galleryLinks">${displays.discover()}${B('search',icon(SlidersHorizontal)+t('الفئات','Categories'),'link')}</div></div>
@@ -159,11 +177,13 @@ function accessory(i:number){
  return B('add'+i,illustration(i)+'<span><bdi>'+x.name+'</bdi><small>'+[x.plug,x.cap&&caps()[x.cap],reason(i)].filter(Boolean).join(' · ')+'</small></span>'+(i===2?'':money(x.price))+icon(chosen?Check:ok?Plus:Info),'extra '+(chosen?'sel':''))
 }
 function summary(v:Kit){
+ const left=studio.stockLeft(v)
  return `<section class="summary">${screen(v.d)?displays.frameThumb(v):thumbnail(v.d,v.c,v.p)}<h2>${devices[v.d].name}</h2>
  <p>${finish()[v.c]} ${devices[v.d].kind?'':' / '+pads()[v.p]}</p>
  <div class="line">${v.d===10?t('الزوج','Pair'):t('الجهاز','Device')}${money(price(v))}</div>
  ${v.a.map(i=>'<div class="line">'+extras[i].name+money(extras[i].price)+'</div>').join('')}
  <div class="line">${v.d===10?t('عدد الأزواج','Pairs'):t('الكمية','Quantity')}<div class="qty">${I('minus',Minus,t('تقليل','Decrease'))}<output aria-label="${t('الكمية','Quantity')}">${v.q}</output>${I('plus',Plus,t('زيادة','Increase'))}</div></div>
+ <div class="line stockLine ${v.q>left?'blocked':''}">${t('المتاح بعد طلباتك','Available after orders')}<bdi>${left}</bdi>${path()==='cart'&&v.q>left?'<button class="link" data-flow="review">'+t('مراجعة التوفر','Review stock')+'</button>':''}</div>
  <div class="line sum">${t('الإجمالي','Total')}${money(total(v))}</div></section>`
 }
 const useNames=()=>[t('عمل','Work'),t('سفر','Travel'),t('موسيقى','Music')]
@@ -227,8 +247,8 @@ function kit(){
  <div class="items">${sorted.filter(i=>!compatible||check(k.d,i)==='ok').map(accessory).join('')||'<p>'+t('لا توجد إضافات متوافقة. كابل الشحن في العلبة.','No compatible add-ons. Charging cable in the box.')+'</p>'}</div>
  </section><div class="receipt">${summary(k)}
  <div class="dock"><div class="dockTotal"><span>${t('الإجمالي','Total')}</span><strong>${money(total(k))}</strong></div>
- ${B(stock(k)?'save':'stock',stock(k)?t('حفظ في السلة','Save to cart'):t('نفد المخزون','Sold out'),'primary')}
- ${B(stock(k)?'name':'stock',t('حفظ باسم','Save as'),'outline')}
+ ${B(studio.stockLeft(k)?'save':'stock',studio.stockLeft(k)?t('حفظ في السلة','Save to cart'):t('نفد المخزون','Sold out'),'primary')}
+ ${B(studio.stockLeft(k)?'name':'stock',t('حفظ باسم','Save as'),'outline')}
  ${goal?'<div class="budget '+(over?'alert':'')+'">'+(over?t('تجاوز الميزانية بمقدار ','Over by ')+money(total(k)-goal.limit):t('ضمن الميزانية ','Within ')+money(goal.limit))+B('advisor',t('اقتراح','Review'),'link')+I('cancelGoal',X,t('إزالة الميزانية','Remove budget'))+'</div>':''}</div>
  ${screen(k.d)?'<button class="more" data-d="framePreview">'+t('معاينة مكتب بالشاشة','Preview monitor desk')+'</button>':''}<button class="more" data-d="import">${icon(Plus)}${k.d===10?t('أضف الزوج إلى مكتبك','Add pair to desk'):t('أضف وحدة إلى مكتبك','Add one to your desk')}</button>${B('share',icon(Share2)+t('مشاركة التكوين','Share configuration'),'more')}</div></div>`
 }
@@ -266,7 +286,7 @@ function render(){
  const index=action&&current?Array.from(app.querySelectorAll(selector)).indexOf(current):-1
  view.stop();save();document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl'
  const page=path()
- app.innerHTML=header()+'<main class="wrap">'+(!storage?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(page==='desk'?planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+(page==='cart'?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(flow.isFlow()?flow.page(flowContext()):page==='desk'?planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+(flow.isFlow()||page==='cart'?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
  const el=document.getElementById('viewer')
  if(el){view.draw(el,D().kind,k.c,k.p,false,k.d===4,k.d===6);if(view.selected()>=0)part(view.selected(),false)}
  app.querySelectorAll('button:is(.choices *, .swatches *, .extra)').forEach(b=>b.setAttribute('aria-pressed',String(b.matches('.sel,.chosen'))))
@@ -318,7 +338,7 @@ function handle(a:string,btn:HTMLElement){
  if(a.startsWith('load:')){const v=saved[Number(a.split(':')[1])];k=structuredClone(v.kit);alias=v.name;goal=v.goal;view.reset();notice='';undo=null;go('/kit');return}
  if(a.startsWith('erase:')){modal(t('حذف هذه الباقة؟','Delete this kit?'),B('delete:'+a.split(':')[1],t('حذف','Delete'),'outline'));return}
  if(a.startsWith('delete:')){saved.splice(Number(a.split(':')[1]),1);render();library();return}
- if(studio.action(action,n,{modal,render,cart,d:k.d,arc:arcSelection(),clearCart:()=>{cart=null;planner.clearCart()}}))return
+ if(studio.action(action,n,{modal,render,cart,d:k.d,arc:arcSelection(),clearCart:()=>replaceCart(null)}))return
  if(a==='close')return
  if(a==='lang'){en=!en;render();return}
  if(a==='undo'&&undo){
@@ -391,11 +411,13 @@ function handle(a:string,btn:HTMLElement){
 
  k.a=k.a.includes(n)?k.a.filter(i=>i!==n):[...k.a,n];break
  case 'minus':case 'plus':{
- const v=path()==='cart'?cart!:k;v.q=Math.max(1,Math.min(stock(v)||1,v.q+(a==='plus'?1:-1)));break}
- case 'saveAnyway':case 'save':if(cart||planner.count()){modal(t('استبدال الباقة المحفوظة؟','Replace saved kit?'),B('confirm',t('حفظ','Save'),'primary'));return}
- case 'confirm':planner.clearCart();cart=structuredClone(k);go('/cart');return
+ const v=path()==='cart'?cart!:k
+ if(a==='plus'&&v.q>=studio.stockLeft(v)){notice=t('الكمية المتاحة ','Available quantity ')+studio.stockLeft(v);break}
+ v.q=Math.max(1,v.q+(a==='plus'?1:-1));break}
+ case 'saveAnyway':case 'save':if(k.q>studio.stockLeft(k)){notice=t('خفّض الكمية إلى ','Reduce quantity to ')+studio.stockLeft(k);break}if(cart||planner.count()){modal(t('استبدال الباقة المحفوظة؟','Replace saved kit?'),B('confirm',t('حفظ','Save'),'primary'));return}
+ case 'confirm':if(tryReplace({kind:'kit',kit:structuredClone(k)}))go('/cart');return
  case 'edit':alias='';if(cart)k=structuredClone(cart);go('/kit');return
- case 'remove':cart=null;render();app.querySelector<HTMLButtonElement>('.emptyCart button')?.focus();return
+ case 'remove':if(!tryReplace(null))return;render();app.querySelector<HTMLButtonElement>('.emptyCart button')?.focus();return
  case 'print':window.print();return
  case 'download':if(cart){
  const link=document.createElement('a')
@@ -409,8 +431,12 @@ function handle(a:string,btn:HTMLElement){
 }
 dialog.oninput=()=>{dialog.querySelector('#alias')?.removeAttribute('aria-invalid');const node=document.querySelector('#offer,#naming [role=status]');if(node)node.innerHTML=''}
 dialog.onsubmit=e=>{e.preventDefault();if(document.getElementById('advisor'))offer();else commitName()}
-document.onclick=e=>{const deskButton=(e.target as Element).closest<HTMLElement>('[data-d]')
- if(deskButton){e.preventDefault();planner.command(deskButton.dataset.d!,{render,go,modal,kit:k,hasCart:!!cart,remove:()=>{cart=null;save()}});return}
+document.onclick=e=>{
+ if(studio.interrupted()&&!(e.target as Element).closest('[data-a=resume],[data-a=refresh],[data-a=lang],[data-a=close]')){e.preventDefault();return}
+ const task=(e.target as Element).closest<HTMLElement>('[data-flow]')
+ if(task){e.preventDefault();flow.handle(task.dataset.flow!,flowContext());return}
+ const deskButton=(e.target as Element).closest<HTMLElement>('[data-d]')
+ if(deskButton){e.preventDefault();planner.command(deskButton.dataset.d!,{render,go,modal,kit:k,hasCart:!!cart,replace:tryReplace});return}
  const btn=(e.target as Element).closest<HTMLElement>('[data-a]');if(btn){e.preventDefault();handle(btn.dataset.a!,btn)}}
 window.onpopstate=route
 route()

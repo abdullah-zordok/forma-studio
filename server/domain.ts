@@ -4,7 +4,7 @@ import {cost,inspect,sizes,validDesk,watts,type Desk} from '../desk.ts'
 import {routes} from '../wires.ts'
 import {estimate,parseTrip,type Fields} from '../listening.ts'
 import {evaluateWorkspace} from '../workspace.ts'
-import {amount,available,inventory,units,variant,type Purchase} from '../commerce.ts'
+import {amount,available,inventory,units,variant,owned,payable,validSelection,type Purchase} from '../commerce.ts'
 
 const cap=512*1024
 const int=(min:number,max:number)=>z.number().int().min(min).max(max)
@@ -20,8 +20,8 @@ const ids=z.array(int(0,11)).max(12)
 const progress=z.strictObject({done:ids,removed:ids,delta:z.number().int(),resized:z.boolean(),changed:z.record(z.string().regex(/^(?:[0-9]|1[01])$/),z.array(z.enum(['added','position','kit','route','fit'])).max(5))})
 const purchase=z.discriminatedUnion('kind',[
  z.strictObject({kind:z.literal('kit'),kit:bundle}),
- z.strictObject({kind:z.literal('desk'),desk:desk.refine(s=>inspect(s).ok)})
-])
+ z.strictObject({kind:z.literal('desk'),desk:desk.refine(s=>inspect(s).ok),owned:z.array(z.string().max(40)).max(100).optional()})
+]).refine(validSelection)
 const digits=z.string().regex(/^[0-9٠-٩۰-۹]{1,6}$/)
 const comparison=z.strictObject({ids:ids.min(2).max(3),diff:z.boolean(),workspace:z.array(digits).length(6).optional(),trip:z.array(digits).length(4).optional()}).refine(c=>{
  const group=[editions,frames,[3,6],[2,10]].find(g=>c.ids.every(i=>g.includes(i)))
@@ -37,7 +37,10 @@ const schema=z.strictObject({
 function line(k:Kit){
  return {variant:variant(k),quantity:k.q,unit:price(k),extras:k.a.map(i=>({id:i,price:extras[i].price})),total:total(k)}
 }
-function quote(p:Purchase){return {kind:p.kind,lines:units(p).map(line),total:amount(p),currency:'SAR'}}
+function quote(p:Purchase){return {kind:p.kind,lines:units(p).map(k=>{
+ const row=line(k)
+ return {...row,unit:owned(p,row.variant)?0:row.unit,extras:row.extras.filter(x=>!owned(p,row.variant+':'+x.id)),total:payable(p,k)}
+}),total:amount(p),currency:'SAR'}}
 function layout(s:Desk){
  const v=inspect(s)
  return {desk:s,total:cost(s),fits:v.ok,free:v.free,overBudget:v.over,edge:[...v.edge],conflicts:[...v.conflict],powerIssue:v.power,routes:routes(s).map(({d,needed,length,short,port})=>({d,needed,length,short,port}))}
@@ -48,6 +51,7 @@ export function project(input:unknown,previous:unknown|null):{state:unknown;tabl
  const old=previous===null?[]:schema.parse(previous).orders
  const byId=new Map(state.orders.map(o=>[o.id,o]))
  if(byId.size!==state.orders.length||old.some(o=>JSON.stringify(o)!==JSON.stringify(byId.get(o.id))))throw Error('Order history mismatch')
+ if(state.orders.some(o=>amount(o.purchase)===0))throw Error('Empty order')
  const taken=inventory(state.orders)
  if(state.cart&&!available(state.cart,state.orders))throw Error('Cart exceeds stock')
  const guideIds=state.plans.flatMap(p=>p.guideId?[p.guideId]:[])

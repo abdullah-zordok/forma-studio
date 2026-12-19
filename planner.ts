@@ -1,3 +1,4 @@
+import {replacePair,store as saveKey} from './sync.ts'
 import {appendCopy} from './retain.ts'
 import * as upgradeUI from './upgrade-ui'
 import * as transfer from './transfer'
@@ -17,6 +18,8 @@ import * as cables from './cable-ui'
 import {resizeWires} from './wires'
 import './cables.css'
 const key='forma-layout-1'
+import {deskPurchase,type Purchase,validSelection,amount,payable} from './commerce.ts'
+let cartOwned:string[]=[]
 let stored:string|null=null
 let desk=sample(),saved:Layout[]=[],cart:Desk|null=null,historyStack:Desk[]=[],selected=3,alias='',msg='',offline=false
 const copy=structuredClone
@@ -25,20 +28,27 @@ try{
  const store=JSON.parse(stored||'null')
  if(store?.v===1||store?.v===2){
  if(validDesk(store.desk))desk=store.desk
- if(validDesk(store.cart)&&inspect(store.cart).ok)cart=store.cart
+ if(validDesk(store.cart)&&inspect(store.cart).ok){cart=store.cart;if(validSelection({kind:'desk',desk:store.cart,owned:store.cartOwned}))cartOwned=store.cartOwned??[]}
  if(Array.isArray(store.saved))saved=store.saved.filter((p:Plan)=>p&&typeof p.name==='string'&&p.name.length<=32&&validDesk(p.desk))
  }
 }catch{offline=true}
 function persist(){
  try{if(localStorage.getItem(key)!==stored){offline=true;return}
- const raw=JSON.stringify({v:2,desk,saved,cart})
- localStorage.setItem(key,raw);stored=raw;offline=false}catch{offline=true}
+ const raw=JSON.stringify({v:2,desk,saved,cart,cartOwned})
+ saveKey(key,raw);stored=raw;offline=false}catch{offline=true}
+}
+export function setCart(next:Desk|null,owned:string[]=[],kit?:[string,string]){
+ if(next&&(!inspect(next).ok||!validSelection({kind:'desk',desk:next,owned})))throw Error('Invalid desk cart')
+ const raw=JSON.stringify({v:2,desk,saved,cart:next,cartOwned:owned})
+ const layout:[string,string]=[key,raw]
+ replacePair(!kit?[layout]:next?[layout,kit]:[kit,layout])
+ cart=next;cartOwned=owned;stored=raw;offline=false
 }
 export function snapshot(){
- return {desk,plans:saved.map(({desk,guideId,progress})=>({desk,guideId,progress})),cart}
+ return {desk,plans:saved.map(({desk,guideId,progress})=>({desk,guideId,progress})),cart,cartOwned}
 }
 export const count=()=>cart?products(cart).length:0
-export function clearCart(){cart=null;persist()}
+export function clearCart(){setCart(null)}
 export function reset(){transfer.reset();reviewUI.stopReview();desk=sample();selected=3;historyStack=[];saved=[];alias='';msg='';clearCart()}
 const t=(ar:string,en:string)=>document.documentElement.lang==='ar'?ar:en
 const num=(n:number)=>n.toLocaleString(t('ar-SA-u-nu-latn','en-US'))
@@ -49,7 +59,7 @@ const b=(a:string,html:string,style='',label='')=>'<button data-d="'+a+'" class=
 const field=(id:string,label:string,value:number)=>'<label>'+label+'<input type="text" inputmode="numeric" id="'+id+'" value="'+value+'"></label>'
 const cm=()=>t('سم','cm')
 const size=(w:number,h:number)=>'<bdi dir="ltr">'+w+' × '+h+'</bdi> '+cm()
-function board(s:Desk,readOnly=false,scope="desk",focus=-1,targets:number[]=[],affected:number[]=[]){
+export function board(s:Desk,readOnly=false,scope="desk",focus=-1,targets:number[]=[],affected:number[]=[]){
  const checking=scope==="deskCheck"
  const guide=scope==="deskGuide"
  const hasFrame=s.items.some(p=>screen(p.d))
@@ -84,7 +94,7 @@ function readings(s:Desk){
 function rows(s:Desk,edit=true){
  return (edit?s.items:products(s)).map(p=>{
  const [w,h]=dims(p)
- const text='<span class="mini">'+top(p,'list')+'</span><span class="itemName"><bdi>'+(p.d===left&&!edit?'Pulse Duo · L + R':partName(p.d))+'</bdi><small>'+(screen(p.d)?t('قاعدة ','Base '):'')+size(w,h)+(p.a.length?' · '+p.a.map(i=>extras[i].name).join(' + '):'')+'</small></span>'+(p.d===right?t('ضمن الزوج','Included'):money(total(p)))
+ const text='<span class="mini">'+top(p,'list')+'</span><span class="itemName"><bdi>'+(p.d===left&&!edit?'Pulse Duo · L + R':partName(p.d))+'</bdi><small>'+(screen(p.d)?t('قاعدة ','Base '):'')+size(w,h)+(p.a.length?' · '+p.a.map(i=>extras[i].name).join(' + '):'')+'</small></span>'+(p.d===right?t('ضمن الزوج','Included'):money(s===cart?payable({kind:'desk',desk:s,owned:cartOwned},p):total(p)))
  return edit?b('sel:'+p.d,text,'deskRow '+(selected===p.d?'current':'')):'<div class="deskRow">'+text+'</div>'
  }).join('')
 }
@@ -107,7 +117,7 @@ export function page(){
  if(!desk.items.some(p=>p.d===selected&&(!routing||p.d!==7)))selected=desk.items.find(i=>!routing||i.d!==7)?.d??-1
  const p=desk.items.find(i=>i.d===selected),valid=inspect(desk).ok
  return `<section class="planner ${routing?'routing':''}">
- <div class="deskHead line"><h1>${t('جهّز مكتبك','Desk planner')}</h1><div>${b('plans',ico(FolderOpen)+t('مكاتبي','My desks'))}${b('settings',ico(Settings2)+size(desk.w,desk.h),'outline')}</div></div>
+ <div class="deskHead line"><h1>${t('جهّز مكتبك','Desk planner')}</h1><div><button class="outline" data-flow="ready">${t('جاهزية المكتب','Desk readiness')}</button>${b('plans',ico(FolderOpen)+t('مكاتبي','My desks'))}${b('settings',ico(Settings2)+size(desk.w,desk.h),'outline')}</div></div>
  <div class="compareEntry">${reviewUI.entry(desk)}${b('guides',ico(Printer)+t('دليل التجهيز','Setup guide'),'link')}${b('duo',t('قارن مكتبين','Compare desks')+' · '+saved.length,'link')}</div>
  <div class="layout">
  <section class="station">
@@ -132,14 +142,23 @@ export function page(){
 }
 export function receipt(){
  if(!cart)return ''
- return '<section class="planner result"><div class="deskHead line"><h1>'+t('مكتبك في السلة','Your desk in the cart')+'</h1>'+b('print',ico(Printer)+t('طباعة','Print'),'outline')+'</div><div class="layout"><section class="station"><div class="line"><h2>'+size(cart.w,cart.h)+'</h2><span>'+t('تجريبي','Demo')+'</span></div>'+board(cart,true)+readings(cart)+((cart.zone!==undefined||cart.items.some(p=>p.wire||screen(p.d))||cart.outlet)?cables.listing(cart,-1,true)+cables.summary(cart):'')+'</section><section class="inventory">'+reviewUI.entry(cart,true)+rows(cart,false)+'<div class="line sum">'+t('الإجمالي','Total')+money(cost(cart))+'</div>'+b('edit',t('تعديل المكتب','Edit desk'),'primary')+b('drop',t('إزالة من السلة','Remove from cart'),'more')+'</section></div></section>'
+ return '<section class="planner result"><div class="deskHead line"><h1>'+t('مكتبك في السلة','Your desk in the cart')+'</h1>'+b('print',ico(Printer)+t('طباعة','Print'),'outline')+'</div><div class="layout"><section class="station"><div class="line"><h2>'+size(cart.w,cart.h)+'</h2><span>'+t('تجريبي','Demo')+'</span></div>'+board(cart,true)+readings(cart)+((cart.zone!==undefined||cart.items.some(p=>p.wire||screen(p.d))||cart.outlet)?cables.listing(cart,-1,true)+cables.summary(cart):'')+'</section><section class="inventory">'+reviewUI.entry(cart,true)+rows(cart,false)+'<div class="line sum">'+t('الإجمالي','Total')+money(amount({kind:'desk',desk:cart,owned:cartOwned}))+(cartOwned.length?'<small>'+t('بعد استبعاد المملوك','Owned parts excluded')+'</small>':'')+'</div>'+b('edit',t('تعديل المكتب','Edit desk'),'primary')+b('drop',t('إزالة من السلة','Remove from cart'),'more')+'</section></div></section>'
 }
 
-type Hooks={go:(url:string)=>void,render:()=>void,modal:(title:string,content:string)=>void,kit:Kit,hasCart:boolean,remove:()=>void}
+type Hooks={go:(url:string)=>void,render:()=>void,modal:(title:string,content:string)=>void,kit:Kit,hasCart:boolean,replace:(p:Purchase|null)=>boolean}
 function update(next:Desk){cables.invalidate();historyStack.push(copy(desk));if(historyStack.length>40)historyStack.shift();desk=next;persist()}
 export function command(a:string,h:Hooks){
  const [op,n]=a.split(':'),i=Number(n),next=copy(desk),p=next.items.find(x=>x.d===selected)
  const {go,render,modal}=h,dialog=document.querySelector('dialog')!
+ const offer=(layout:Desk)=>deskPurchase(layout,cartOwned)
+ const submit=(layout:Desk)=>{
+  if(h.replace(offer(copy(layout)))){dialog.close();go('/cart')}
+ }
+ const preview=(layout:Desk)=>{
+  const proposed=offer(layout),kept=proposed.owned?.length??0
+  return '<p class="line sum">'+t('الإجمالي','Total')+money(amount(proposed))+'</p>'+
+   (cartOwned.length?'<p>'+t('مملوك مطابق ','Matching owned parts ')+kept+' · '+t('لم يعد مطابقًا ','No longer matched ')+(cartOwned.length-kept)+'</p>':'')
+ }
  const read=(id:string)=>(document.getElementById(id) as HTMLInputElement).value.trim()
  const number=(id:string)=>Number(read(id).replace(/[٠-٩]/g,ch=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch))))
  const error=(s:string)=>{dialog.querySelector('[role=status]')!.textContent=s}
@@ -150,7 +169,7 @@ export function command(a:string,h:Hooks){
  case 'up':upgradeUI.command(n,saved,{render,modal,t,go,stored,save:(expected,target,name,id)=>{
  const next=appendCopy(localStorage.getItem(key),expected,target,name,id)
  if(!next||expected!==stored)return false
- localStorage.setItem(key,next.value)
+ saveKey(key,next.value)
  stored=next.value;saved.push(next.plan);offline=false
  return true
  }});return
@@ -205,8 +224,8 @@ export function command(a:string,h:Hooks){
  if(op==='cloneDesk'){
  alias='';selected=layout.items[0]?.d??-1;update(copy(layout));dialog.close();go('/desk');return}
  const valid=inspect(layout).ok
- if(op==='takeDesk'&&valid){cart=copy(layout);h.remove();persist();dialog.close();go('/cart');return}
- modal(t('معاينة السلة','Cart preview'),'<h3><bdi>'+esc(plan.name)+'</bdi></h3>'+rows(layout,false)+issues(layout)+cables.summary(layout)+'<p class="line sum">'+t('الإجمالي','Total')+money(cost(layout))+'</p>'+(valid?'<p>'+(cart||h.hasCart?t('سيحل المكتب محل محتوى السلة بالكامل.','This replaces the entire cart.'):t('سيُضاف المكتب مرة واحدة.','One desk will be added.'))+'</p>'+b('takeDesk',cart||h.hasCart?t('تأكيد الاستبدال','Confirm replacement'):t('تأكيد الإضافة','Confirm addition'),'primary'):b('cloneDesk',t('انسخ لحل التعارض','Copy to fix conflicts'),'primary')));return}
+ if(op==='takeDesk'&&valid){submit(layout);return}
+ modal(t('معاينة السلة','Cart preview'),'<h3><bdi>'+esc(plan.name)+'</bdi></h3>'+rows(layout,false)+issues(layout)+cables.summary(layout) +preview(layout)+(valid?'<p>'+(cart||h.hasCart?t('سيحل المكتب محل محتوى السلة بالكامل.','This replaces the entire cart.'):t('سيُضاف المكتب مرة واحدة.','One desk will be added.'))+'</p>'+b('takeDesk',cart||h.hasCart?t('تأكيد الاستبدال','Confirm replacement'):t('تأكيد الإضافة','Confirm addition'),'primary'):b('cloneDesk',t('انسخ لحل التعارض','Copy to fix conflicts'),'primary')));return}
  case 'studio':case 'studioStart':{
  if(h.kit.d!==left)return
  const model=studioDesk(h.kit)
@@ -280,10 +299,10 @@ export function command(a:string,h:Hooks){
  case 'erase':saved.splice(i,1);persist();list();return
  case 'cart':case 'confirm':{
  if(!inspect(desk).ok){modal(t('راجع المكتب','Review desk'),issues(desk)+reviewUI.entry(desk)+b('settings',t('تعديل الحدود','Edit limits'),'outline')+b('auto',t('ترتيب تلقائي','Auto arrange'),'outline'));return}
- if(op==='cart'&&(h.hasCart||cart)){modal(t('استبدال محتوى السلة؟','Replace cart contents?'),b('confirm',t('استبدال','Replace'),'primary'));return}
- cart=copy(desk);h.remove();persist();dialog.close();go('/cart');return}
+ if(op==='cart'&&(h.hasCart||cart)){modal(t('استبدال محتوى السلة؟','Replace cart contents?'),preview(desk)+b('confirm',t('استبدال','Replace'),'primary'));return}
+ submit(desk);return}
  case 'edit':if(cart){alias='';update(copy(cart))}go('/desk');return
- case 'drop':clearCart();break
+ case 'drop':if(!h.replace(null))return;break
  case 'print':window.print();return
  }
  dialog.close();render()

@@ -80,3 +80,93 @@ export async function testReview(browser,port){
  assert.deepEqual(errors,[]);await p.close()
  console.log('Desk preflight, multiple fixes, locks, margin, cart protection, legacy state and narrow desk OK')
 }
+
+export async function testReadiness(p,flow,shot){
+ await flow('ready')
+ await p.waitForURL('**/readiness')
+ await p.locator('[data-flow="own:arc-0-0"]').tap()
+ await shot('readiness')
+ await flow('batch')
+ await p.waitForSelector('[data-flow=undo]')
+ const state=()=>p.evaluate(()=>['forma-1','forma-layout-1'].map(k=>JSON.parse(localStorage.getItem(k))))
+ let [kit,layout]=await state()
+ assert.equal(kit.cart,null)
+ assert.deepEqual(layout.cartOwned,['arc-0-0'])
+ await flow('undo')
+ await p.locator('[data-flow=undo]').waitFor({state:'detached'})
+ ;[kit,layout]=await state()
+ assert.equal(kit.cart.q,3)
+ assert.equal(layout.cart,null)
+ await flow('own:arc-0-0');await flow('batch');await flow('cart')
+ assert.match(await p.locator('.sum').innerText(),/1,616/)
+ await p.reload()
+ assert.match(await p.locator('.sum').innerText(),/1,616/)
+ console.log('readiness, ownership, rollback, reload passed')
+}
+
+export async function testReplacements(p,base,seed,flow,shot){
+ const desk=key=>p.locator('[data-d="'+key+'"]:visible').first().click()
+ const carts=()=>p.evaluate(()=>['forma-1','forma-layout-1'].map(k=>JSON.parse(localStorage.getItem(k)).cart))
+ // Both first finishes are exhausted. The remaining blue one costs 40 more.
+ await seed(2)
+ await p.evaluate(()=>{
+ const kit={d:0,c:0,p:0,q:5,a:[]}
+ const book=JSON.parse(localStorage.getItem('forma-book-1'))
+ book.orders=[0,1].map(c=>({id:crypto.randomUUID(),purchase:{kind:'kit',kit:{...kit,c}}}))
+ localStorage.setItem('forma-book-1',JSON.stringify(book))
+ })
+ await p.goto(base+'/desk')
+ await desk('cart');await desk('confirm')
+ const original=await carts()
+ assert.equal(original[1].items[0].c,0)
+ await flow('review');await flow('reduce')
+ assert.match(await p.locator('.flowSummary').innerText(),/2,505/)
+ assert.match(await p.locator('.flowSummary').innerText(),/Over budget/)
+ assert.equal(await p.locator('[data-flow=apply]').count(),0)
+ await shot('over-budget')
+ await p.reload()
+ assert.deepEqual(await carts(),original)
+ await flow('cart')
+ assert.match(await p.locator('.sum').innerText(),/2,465/)
+ for(const failed of ['forma-layout-1','forma-1']){
+ await seed(2)
+ const old=await carts()
+ await p.goto(base+'/desk')
+ await desk('cart')
+ await p.evaluate(failed=>{
+ const set=Storage.prototype.setItem
+ Storage.prototype.setItem=function(k,v){
+ if(k===failed){Storage.prototype.setItem=set;throw Error('Quota')}
+ return set.call(this,k,v)
+ }
+ },failed)
+ await desk('confirm')
+ assert.match(await p.locator('dialog[open]').innerText(),/Cart update failed/)
+ await shot('write-failure-'+failed)
+ await p.reload()
+ assert.deepEqual(await carts(),old)
+ }
+ const stereo=studioDesk(item(10))
+ await seed(2)
+ await p.evaluate(desk=>{
+ const data=JSON.parse(localStorage.getItem('forma-layout-1'))
+ localStorage.setItem('forma-layout-1',JSON.stringify({...data,desk}))
+ },stereo)
+ await p.goto(base+'/desk')
+ await flow('ready')
+ await flow('own:pulse-duo-0-0')
+ await flow('batch');await flow('cart')
+ assert.match(await p.locator('.sum').innerText(),/2,166/)
+ await desk('edit');await desk('cart')
+ assert.match(await p.locator('dialog[open]').innerText(),/2,166/)
+ await desk('confirm')
+ await p.reload()
+ assert.match(await p.locator('.sum').innerText(),/2,166/)
+ await shot('owned-pair')
+ await desk('edit')
+ await desk('sel:10');await desk('remove');await desk('cart')
+ assert.match(await p.locator('dialog[open]').innerText(),/No longer matched 1/)
+ await desk('confirm')
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('forma-layout-1')).cartOwned),[])
+ console.log('budget veto, failed target write, failed second write, owned pair edit, removal passed')
+}

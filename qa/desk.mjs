@@ -85,3 +85,32 @@ export async function testDesk(browser,port){
  assert.deepEqual(errors,[])
  console.log('Round 3 desk ok')
 }
+
+export async function testInstallation(p,click,flow,shot,out){
+ const book=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('forma-book-1')))
+ await click('checkout')
+ await click('placeOrder')
+ const guide=p.locator('dialog [data-a^="go/setup/"]')
+ await guide.click()
+ await p.waitForURL('**/setup/*')
+ const url=p.url(),receipt=(await book()).orders.at(-1)
+ assert.equal(receipt.purchase.kind,'desk')
+ assert.deepEqual(receipt.purchase.owned,['arc-0-0'])
+ await p.locator('[data-flow="setup:place"]').focus()
+ await p.keyboard.press('Enter')
+ await p.waitForSelector('[data-flow="setup:place"][aria-pressed=true]')
+ await flow('setup:power')
+ await p.waitForSelector('[data-flow="setup:power"][aria-pressed=true]')
+ await flow('setup:move:0:3')
+ await p.waitForSelector('[data-flow="setup:place"][aria-pressed=false]')
+ await p.reload()
+ assert.match(await p.locator('.setupItem').first().innerText(),/X 5/)
+ assert.equal(await p.locator('[data-flow="setup:power"]').getAttribute('aria-pressed'),'true')
+ assert.deepEqual((await book()).orders.at(-1),receipt)
+ await flow('pin:0')
+ await p.evaluate(()=>scrollTo(0,0))
+ await shot('installed')
+ if(out)await p.pdf({format:'A4',path:out+'/guide.pdf',margin:{top:'12mm',bottom:'12mm',left:'10mm',right:'10mm'}})
+ console.log('order, guide, keyboard, separate copy, progress, print passed')
+ return url
+}
