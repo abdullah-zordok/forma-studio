@@ -4,7 +4,7 @@ import {eligible} from './commerce.ts'
 import {remaining,parts,owned} from './commerce.ts'
 import {type Kit,type Goal,type Saved,devices,editions,frames} from './domain.ts'
 import {type Order,type Comparison,type Purchase,units,amount} from './commerce.ts'
-import * as planner from './planner.ts'
+import {snapshot} from './desk-store.ts'
 import {evaluateWorkspace} from './workspace.ts'
 import {parseTrip,type Fields} from './listening.ts'
 import './studio-client.css'
@@ -35,12 +35,12 @@ export const historyOrders=()=>orders
 export const stockLeft=(k:Kit)=>remaining(k,orders)
 export function persist(arc:Comparison){store(book,JSON.stringify({orders,comparisons,arc,...(clearing?{clearing}:{})}))}
 export function purchase(cart:Kit|null):Purchase|null{
- const {cart:desk,cartOwned}=planner.snapshot()
+ const {cart:desk,cartOwned}=snapshot()
  return desk?{kind:'desk',desk,...(cartOwned.length?{owned:cartOwned}:{})}:cart?{kind:'kit',kit:cart}:null
 }
 export function capture(en:boolean,k:Kit,goal:Goal|null,saved:Saved[],cart:Kit|null,arc:Comparison){
  if(!current()||interrupted())throw Error('Stale guest snapshot')
- const {desk,plans}=planner.snapshot()
+ const {desk,plans}=snapshot()
  return {v:1,en,k,goal,saved:saved.map(({kit,goal})=>({kit,goal})),desk,plans,cart:purchase(cart),arc,orders,comparisons}
 }
 type State=ReturnType<typeof capture>

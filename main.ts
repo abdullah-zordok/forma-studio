@@ -1,4 +1,13 @@
-import * as flow from './flow.ts'
+// Preserve the CSS cascade on direct links and when tools are loaded later.
+import './retain.css'
+import './review.css'
+import './desk-compare.css'
+import './upgrade.css'
+import './transfer.css'
+import './guide.css'
+import './planner.css'
+import './cables.css'
+import './flow.css'
 import {store,current as freshSnapshot} from './sync.ts'
 import {type Purchase} from './commerce.ts'
 import {mountCloud} from './cloud/client.ts'
@@ -10,7 +19,7 @@ import '@fontsource-variable/space-grotesk'
 import './style.css'
 import {screen,lift,frames,panel} from './domain.ts'
 import * as displays from './frame-ui'
-import * as planner from './planner'
+import * as deskStore from './desk-store'
 import {sizes,watts} from './desk.ts'
 import {illustration} from './accessories'
 import {editions,goalValid,suggest,uses,savedValid,type Saved,type Goal} from './domain.ts'
@@ -109,8 +118,8 @@ function replaceCart(p:Purchase|null){
  if(!freshSnapshot())throw Error('Stale cart')
  const next=p?.kind==='kit'?p.kit:null
  const raw=JSON.stringify({v:2,en,k,cart:next,saved,goal})
- if(planner.count()||p?.kind==='desk'){
-  planner.setCart(p?.kind==='desk'?p.desk:null,p?.kind==='desk'?p.owned:[],[key,raw])
+ if(deskStore.count()||p?.kind==='desk'){
+  deskStore.setCart(p?.kind==='desk'?p.desk:null,p?.kind==='desk'?p.owned:[],[key,raw])
  }else store(key,raw)
  cart=next
 }
@@ -120,7 +129,7 @@ function tryReplace(p:Purchase|null){
 }
 const flowContext=()=>({cart:studio.purchase(cart),orders:studio.historyOrders(),thumbnail,go,render,replace:replaceCart})
 function route(){
- flow.resetView()
+ tools?.flow.resetView()
  if(dialog.open)dialog.close()
  const recall=history.state?.comparison
  if(recall){diff=recall.diff;if(recall.ids.every((id:number)=>editions.includes(id)))compareIds=recall.ids}
@@ -137,7 +146,7 @@ function header(){
  return `<header><div class="wrap bar">
  ${B('go/','<img class="brandF" alt="" src="/brand/mark.svg" width="36" height="36">FORMA <span>Studio</span>','logo')}
  <nav>${nav.map(([url,name])=>B('go'+url,name,(url.includes('frame')?screen(k.d)&&path()==='device':path()===url.slice(1))?'active':'')).join('')}</nav>
- <div class="actions">${I('search',Search,t('بحث','Search'))}${B('lang',icon(Globe)+t('EN','عربي'))}${B('go/cart',icon(ShoppingBag)+(cart||planner.count()?'<sup>'+(cart?.q??planner.count())+'</sup>':''),'',t('السلة','Cart'))}</div></div></header>`
+ <div class="actions">${I('search',Search,t('بحث','Search'))}${B('lang',icon(Globe)+t('EN','عربي'))}${B('go/cart',icon(ShoppingBag)+(cart||deskStore.count()?'<sup>'+(cart?.q??deskStore.count())+'</sup>':''),'',t('السلة','Cart'))}</div></div></header>`
 }
 function viewerHint(v:Viewer|undefined){
  if(!v)return t('جارٍ تحميل العرض…','Loading preview…')
@@ -289,7 +298,7 @@ function kit(){
 }
 function basket(){
  const actions=studio.controls('cart',cart,k.d)
- if(planner.count())return planner.receipt()+actions
+ if(deskStore.count())return tools!.planner.receipt()+actions
  return '<div class="cartHeading">'+heading(t('سلّة تجريبية','Demo cart'))+B('library',icon(Box)+t('باقاتي','Saved kits'),'outline')+'</div>'+(cart?`<div class="split">${summary(cart)}<div class="cartTools">${B('edit',t('تعديل الباقة','Edit kit'),'primary')}${B('print',icon(Printer)+t('طباعة الملخص','Print summary'),'outline')}${B('download',icon(Download)+t('تنزيل المواصفات','Download specs'),'outline')}${B('remove',t('إفراغ السلة','Clear cart'),'more')}${actions}</div></div>`:'<section class="emptyCart">'+icon(ShoppingBag)+'<h2>'+t('السلة فارغة','Your cart is empty')+'</h2><p>'+t('اختر جهازًا وملحقاته، ثم احفظ الباقة في السلة.','Choose a device and accessories, then save the kit to your cart.')+'</p>'+B('go/kit',t('كوّن باقتك','Build your kit'),'primary')+'</section>'+actions)
 }
 // A budget message or expanded warning can change the fixed bar's height.
@@ -313,7 +322,33 @@ const barObserver=new ResizeObserver(measureBar)
 app.addEventListener('focusin',()=>{
  if(fixedBar&&getComputedStyle(fixedBar).position==='fixed')requestAnimationFrame(revealFocus)
 })
+type DeskTools=typeof import('./desk-tools')
+let tools:DeskTools|undefined
+let request=0
+function withDeskTools(run:(modules:DeskTools)=>void){
+ if(tools){run(tools);return}
+ const id=++request
+ app.setAttribute('aria-busy','true')
+ import('./desk-tools').then(modules=>{
+  tools=modules
+  if(id!==request)return
+  app.removeAttribute('aria-busy')
+  run(modules)
+ },()=>{
+  if(id!==request)return
+  app.removeAttribute('aria-busy')
+  modal(t('تعذّر تحميل الأدوات','Could not load tools'),B('reloadTools',t('إعادة المحاولة','Retry'),'primary'))
+ })
+}
 function render(){
+ // Ignore a late import if the user has already left the destination.
+ ++request
+ app.removeAttribute('aria-busy')
+ const page=path()
+ if(!tools&&['desk','cart','setup','readiness'].includes(page)){
+  withDeskTools(render)
+  return
+ }
  const current=document.activeElement as HTMLElement|null
  const old=current?.dataset.a
  const action=current?.dataset.d
@@ -321,8 +356,8 @@ function render(){
  const index=action&&current?Array.from(app.querySelectorAll(selector)).indexOf(current):-1
  gallery.disconnect()
  view?.stop();save();document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl'
- const page=path()
- app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(flow.isFlow()?flow.page(flowContext()):page==='desk'?planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+(flow.isFlow()||page==='cart'?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
+ const flow=tools?.flow
+ app.innerHTML=header()+'<main class="wrap">'+studio.recovery()+(!storage&&freshSnapshot()?t('التخزين غير متاح','Storage unavailable'):'')+(notice&&!(undo&&(page==='kit'||(editions.includes(k.d)&&['','customize','device'].includes(page))))?'<div class="banner" role="status">'+notice+(undo?B('undo',t('تراجع','Undo'),'link'):'')+'</div>':'')+(flow?.isFlow()?flow.page(flowContext()):page==='desk'?tools!.planner.page():page==='compare'?compare():page==='kit'?kit():page==='cart'?basket():home())+(flow?.isFlow()||page==='cart'?'':studio.controls(page,cart,k.d))+'</main><footer class="wrap line">'+t('نموذج تجريبي · جميع الأجهزة والأسعار والمواصفات افتراضية','Demo · Concept devices, prices and specifications')+B('clear',t('إعادة الضبط','Reset demo'))+'</footer>'
  const el=document.getElementById('viewer')
  if(el)withViewer(el,v=>{
   el.removeAttribute('aria-busy')
@@ -331,7 +366,7 @@ function render(){
   if(v.selected()>=0)part(v.selected(),false)
  })
  app.querySelectorAll('button:is(.choices *, .swatches *, .extra)').forEach(b=>b.setAttribute('aria-pressed',String(b.matches('.sel,.chosen'))))
- displays.bindFrame(render);thumbs(app);trip.bind(compareIds);workspace.bind();if(page==='desk')planner.bind(render)
+ displays.bindFrame(render);thumbs(app);trip.bind(compareIds);workspace.bind();if(page==='desk')tools!.planner.bind(render)
  barObserver.disconnect()
  fixedBar=app.querySelector<HTMLElement>(dockSelector)
  if(fixedBar)barObserver.observe(fixedBar)
@@ -368,7 +403,7 @@ function part(i:number,focus=true){
 }
 function handle(a:string,btn:HTMLElement){
  const n=Number(a.match(/\d+$/)?.[0]),action=a.replace(/\d+$/,'')
- if(a==='retryViewer'){location.reload();return}
+ if(a==='retryViewer'||a==='reloadTools'){location.reload();return}
  if(!view&&['resetView','left','right','zoom','angle','hide','explode','point'].includes(action)){
   withViewer(btn,()=>handle(a,btn))
   return
@@ -460,7 +495,7 @@ function handle(a:string,btn:HTMLElement){
  const v=path()==='cart'?cart!:k
  if(a==='plus'&&v.q>=studio.stockLeft(v)){notice=t('الكمية المتاحة ','Available quantity ')+studio.stockLeft(v);break}
  v.q=Math.max(1,v.q+(a==='plus'?1:-1));break}
- case 'saveAnyway':case 'save':if(k.q>studio.stockLeft(k)){notice=t('خفّض الكمية إلى ','Reduce quantity to ')+studio.stockLeft(k);break}if(cart||planner.count()){modal(t('استبدال الباقة المحفوظة؟','Replace saved kit?'),B('confirm',t('حفظ','Save'),'primary'));return}
+ case 'saveAnyway':case 'save':if(k.q>studio.stockLeft(k)){notice=t('خفّض الكمية إلى ','Reduce quantity to ')+studio.stockLeft(k);break}if(cart||deskStore.count()){modal(t('استبدال الباقة المحفوظة؟','Replace saved kit?'),B('confirm',t('حفظ','Save'),'primary'));return}
  case 'confirm':if(tryReplace({kind:'kit',kit:structuredClone(k)}))go('/cart');return
  case 'edit':alias='';if(cart)k=structuredClone(cart);go('/kit');return
  case 'remove':if(!tryReplace(null))return;render();app.querySelector<HTMLButtonElement>('.emptyCart button')?.focus();return
@@ -470,7 +505,7 @@ function handle(a:string,btn:HTMLElement){
  link.href=URL.createObjectURL(new Blob(['\ufeff',t('تجريبي','Demo'),' · ',devices[cart.d].name,'\n',finish()[cart.c],' ',devices[cart.d].kind?'':pads()[cart.p],'\n',specs(cart.d).map(row=>row.join(' — ')).join('\n').replace(/<[^>]+>/g,''),'\n',money(price(cart)).replace(/<[^>]+>/g,'')],{type:'text/plain;charset=utf-8'}));link.download='Forma.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}return
  case 'share':modal(t('رابط الباقة','Kit link'),'<input readonly dir="ltr" value="'+location.origin+'/kit?kit='+encodeURIComponent(JSON.stringify(k))+'">');dialog.querySelector('input')?.select();return
  case 'clear':modal(t('مسح التخصيص والسلة والباقات والمكاتب؟','Reset configuration, cart, kits and desks?'),B('wipe',t('تأكيد','Confirm'),'primary'));return
- case 'wipe':studio.clear();planner.reset();alias='';draft={use:'travel',limit:900};saved=[];goal=null;compatible=false;compareIds=[...editions];k=fresh();cart=null;diff=false;view?.reset();go('/');return
+ case 'wipe':withDeskTools(({planner})=>{studio.clear();planner.reset();alias='';draft={use:'travel',limit:900};saved=[];goal=null;compatible=false;compareIds=[...editions];k=fresh();cart=null;diff=false;view?.reset();go('/')});return
  }
  render()
  if(action==='device')app.querySelector('.switchInfo')?.scrollIntoView({block:'nearest'})
@@ -480,9 +515,9 @@ dialog.onsubmit=e=>{e.preventDefault();if(document.getElementById('advisor'))off
 document.onclick=e=>{
  if(studio.interrupted()&&!(e.target as Element).closest('[data-a=resume],[data-a=refresh],[data-a=lang],[data-a=close]')){e.preventDefault();return}
  const task=(e.target as Element).closest<HTMLElement>('[data-flow]')
- if(task){e.preventDefault();flow.handle(task.dataset.flow!,flowContext());return}
+ if(task){e.preventDefault();withDeskTools(({flow})=>flow.handle(task.dataset.flow!,flowContext()));return}
  const deskButton=(e.target as Element).closest<HTMLElement>('[data-d]')
- if(deskButton){e.preventDefault();planner.command(deskButton.dataset.d!,{render,go,modal,kit:k,hasCart:!!cart,replace:tryReplace});return}
+ if(deskButton){e.preventDefault();withDeskTools(({planner})=>planner.command(deskButton.dataset.d!,{render,go,modal,kit:k,hasCart:!!cart,replace:tryReplace}));return}
  const btn=(e.target as Element).closest<HTMLElement>('[data-a]');if(btn){e.preventDefault();handle(btn.dataset.a!,btn)}}
 window.onpopstate=route
 route()

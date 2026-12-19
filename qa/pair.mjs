@@ -11,7 +11,7 @@ export async function testPair(browser,port){
  const base='http://127.0.0.1:'+port
  const loc=sel=>page.locator(sel).first()
  const a=name=>loc('[data-a="'+name+'"]:visible').click()
- const d=async name=>loc((await page.locator('dialog').isVisible()?'dialog ':'')+'[data-d="'+name+'"]:visible').click()
+ const d=async name=>loc((await page.locator('body > dialog').isVisible()?'dialog ':'')+'[data-d="'+name+'"]:visible').click()
  const size=width=>page.setViewportSize({width,height:width===1440?900:width===768?1024:width===390?844:800})
  const shot=async(name,top=true)=>{
  await page.evaluate(async top=>{await document.fonts.ready;if(top)scrollTo(0,0)},top)

@@ -1,12 +1,20 @@
+/// <reference types="vite/client" />
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {colors} from './palette'
-export const badges=['mark','inverse'].map(name=>{
- const canvas=document.createElement('canvas');canvas.width=canvas.height=128
- const image=new Image();image.src='/brand/'+name+'.svg'
- const ready=image.decode().then(()=>canvas.getContext('2d')!.drawImage(image,0,0,128,128)).catch(()=>{})
- return {canvas,ready}
-})
+import mark from '/brand/mark.svg?inline'
+import inverse from '/brand/inverse.svg?inline'
+
+// This module is lazy. Finish both textures before any viewer or thumbnail can draw.
+export const badges=await Promise.all([mark,inverse].map(async src=>{
+ const image=new Image()
+ image.src=src
+ await image.decode()
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=128
+ canvas.getContext('2d')!.drawImage(image,0,0,128,128)
+ return canvas
+}))
 export function model(kind:number,c:number,p:number,air=false,mini=false){
  const root=new T.Group(), points:T.Object3D[]=[], layers:[T.Group,number][]=[]
  function mat(color:string,metalness=.18,roughness=.44){return new T.MeshStandardMaterial({color,metalness,roughness})}
@@ -25,8 +33,7 @@ export function model(kind:number,c:number,p:number,air=false,mini=false){
  function add(parent:T.Object3D,geo:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
  const obj=new T.Mesh(geo,m);parent.add(obj);obj.position.set(x,y,z);return obj}
  function badge(parent:T.Object3D,size:number,x:number,y:number,z:number,dark=!!c){
- const source=badges[Number(dark)],map=new T.CanvasTexture(source.canvas)
- source.ready.then(()=>map.needsUpdate=true)
+ const map=new T.CanvasTexture(badges[Number(dark)])
  map.colorSpace=T.SRGBColorSpace
  return add(parent,new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),x,y,z)}
  function box(g:T.Object3D,m:T.Material,w:number,h:number,d:number,r:number,x=0,y=0,z=0){

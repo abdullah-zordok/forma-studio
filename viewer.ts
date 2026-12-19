@@ -31,7 +31,6 @@ export function explode(on:boolean){
  spread=from+(to-from)*k*k*(3-2*k);paint();if(k<1)frame=requestAnimationFrame(tick)}
  tick()}
 export function separated(){return expanded}
-Promise.all(badges.map(b=>b.ready)).then(()=>{cache.clear();paint()})
 const cache=new Map<string,HTMLCanvasElement>()
 export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,air=false,mini=false){
  const canvas=document.createElement('canvas');el.prepend(canvas)
@@ -87,7 +86,7 @@ export function draw(el:HTMLElement,kind:number,c:number,p:number,small=false,ai
  oval(.07,0,.27,.87,graphite)
  oval(.34+s*.58,0,.44,.92,finish)
  oval(.4+s*.58,0,.3,.71,'#ffffff22')
- ctx.save();ctx.translate(.36+s*.58,0);ctx.scale(b,1);ctx.drawImage(badges[c?1:0].canvas,-.17,-.17,.34,.34);ctx.restore()
+ ctx.save();ctx.translate(.36+s*.58,0);ctx.scale(b,1);ctx.drawImage(badges[c?1:0],-.17,-.17,.34,.34);ctx.restore()
  rect(.06+s*.58,-.04,.06,.24,.025,graphite);rect(.11+s*.58,.42,.14,.065,.025,graphite)
  ctx.restore()}}
  else if(kind===1){

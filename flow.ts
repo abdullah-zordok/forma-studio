@@ -1,6 +1,7 @@
 import {top} from './top.ts'
 import {type Desk,validDesk,inspect,partName,products} from './desk.ts'
-import {board,snapshot} from './planner.ts'
+import {board} from './planner.ts'
+import {snapshot} from './desk-store.ts'
 import {routes} from './wires.ts'
 import {audit} from './check.ts'
 import {titles,detail} from './review.ts'

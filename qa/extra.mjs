@@ -25,7 +25,7 @@ export async function extra(page,click,shot,width){
  await click('open3')
  await page.reload()
  await click('specs')
- assert.match(await page.locator('dialog').innerText(),/غير متوفر/)
+ assert.match(await page.locator('body > dialog').innerText(),/غير متوفر/)
  await click('close')
  await click('go/kit')
  await click('add1')

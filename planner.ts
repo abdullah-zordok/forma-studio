@@ -1,55 +1,26 @@
-import {replacePair,store as saveKey} from './sync.ts'
+import {desk,cart,cartOwned,saved,stored,key,offline,persist,resetDesk,saveCopy} from './desk-store.ts'
 import {appendCopy} from './retain.ts'
 import * as upgradeUI from './upgrade-ui'
 import * as transfer from './transfer'
 import * as reviewUI from './review'
 import {partName,left,right,stereo,products,spacing,removePart,balance,studioDesk} from './desk.ts'
 import {currentGuide,guidePage,showingGuide} from './guide'
-import {progress,revise,type Layout} from './guide-state.ts'
+import {progress,revise} from './guide-state.ts'
 let guideFocus=-1
 import {comparePage,choice,comparing} from './desk-compare'
 import {assess} from './desk-diff.ts'
 import {screen,panel,lift,devices,extras,check,total,fresh,type Kit} from './domain.ts'
-import {replaceFrame,frameDesk,sample,cost,dims,validDesk,inspect,arrange,insert,type Desk,type Plan,type Item} from './desk.ts'
+import {replaceFrame,frameDesk,sample,cost,dims,validDesk,inspect,arrange,insert,type Desk,type Item} from './desk.ts'
 import {top} from './top'
 import {createElement,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,RotateCw,Undo2,Plus,Trash2,Settings2,Check,Maximize2,FolderOpen,Shuffle,Printer,Save,ShoppingBag,TriangleAlert,SlidersHorizontal} from 'lucide'
 import './planner.css'
 import * as cables from './cable-ui'
 import {resizeWires} from './wires'
 import './cables.css'
-const key='forma-layout-1'
-import {deskPurchase,type Purchase,validSelection,amount,payable} from './commerce.ts'
-let cartOwned:string[]=[]
-let stored:string|null=null
-let desk=sample(),saved:Layout[]=[],cart:Desk|null=null,historyStack:Desk[]=[],selected=3,alias='',msg='',offline=false
+import {deskPurchase,type Purchase,amount,payable} from './commerce.ts'
+let historyStack:Desk[]=[],selected=3,alias='',msg=''
 const copy=structuredClone
-try{
- stored=localStorage.getItem(key)
- const store=JSON.parse(stored||'null')
- if(store?.v===1||store?.v===2){
- if(validDesk(store.desk))desk=store.desk
- if(validDesk(store.cart)&&inspect(store.cart).ok){cart=store.cart;if(validSelection({kind:'desk',desk:store.cart,owned:store.cartOwned}))cartOwned=store.cartOwned??[]}
- if(Array.isArray(store.saved))saved=store.saved.filter((p:Plan)=>p&&typeof p.name==='string'&&p.name.length<=32&&validDesk(p.desk))
- }
-}catch{offline=true}
-function persist(){
- try{if(localStorage.getItem(key)!==stored){offline=true;return}
- const raw=JSON.stringify({v:2,desk,saved,cart,cartOwned})
- saveKey(key,raw);stored=raw;offline=false}catch{offline=true}
-}
-export function setCart(next:Desk|null,owned:string[]=[],kit?:[string,string]){
- if(next&&(!inspect(next).ok||!validSelection({kind:'desk',desk:next,owned})))throw Error('Invalid desk cart')
- const raw=JSON.stringify({v:2,desk,saved,cart:next,cartOwned:owned})
- const layout:[string,string]=[key,raw]
- replacePair(!kit?[layout]:next?[layout,kit]:[kit,layout])
- cart=next;cartOwned=owned;stored=raw;offline=false
-}
-export function snapshot(){
- return {desk,plans:saved.map(({desk,guideId,progress})=>({desk,guideId,progress})),cart,cartOwned}
-}
-export const count=()=>cart?products(cart).length:0
-export function clearCart(){setCart(null)}
-export function reset(){transfer.reset();reviewUI.stopReview();desk=sample();selected=3;historyStack=[];saved=[];alias='';msg='';clearCart()}
+export function reset(){transfer.reset();reviewUI.stopReview();selected=3;historyStack=[];alias='';msg='';resetDesk()}
 const t=(ar:string,en:string)=>document.documentElement.lang==='ar'?ar:en
 const num=(n:number)=>n.toLocaleString(t('ar-SA-u-nu-latn','en-US'))
 const money=(n:number)=>'<bdi>'+num(n)+t(' ر.س',' SAR')+'</bdi>'
@@ -146,7 +117,7 @@ export function receipt(){
 }
 
 type Hooks={go:(url:string)=>void,render:()=>void,modal:(title:string,content:string)=>void,kit:Kit,hasCart:boolean,replace:(p:Purchase|null)=>boolean}
-function update(next:Desk){cables.invalidate();historyStack.push(copy(desk));if(historyStack.length>40)historyStack.shift();desk=next;persist()}
+function update(next:Desk){cables.invalidate();historyStack.push(copy(desk));if(historyStack.length>40)historyStack.shift();persist(next)}
 export function command(a:string,h:Hooks){
  const [op,n]=a.split(':'),i=Number(n),next=copy(desk),p=next.items.find(x=>x.d===selected)
  const {go,render,modal}=h,dialog=document.querySelector('dialog')!
@@ -169,8 +140,7 @@ export function command(a:string,h:Hooks){
  case 'up':upgradeUI.command(n,saved,{render,modal,t,go,stored,save:(expected,target,name,id)=>{
  const next=appendCopy(localStorage.getItem(key),expected,target,name,id)
  if(!next||expected!==stored)return false
- saveKey(key,next.value)
- stored=next.value;saved.push(next.plan);offline=false
+ saveCopy(next.value,next.plan)
  return true
  }});return
  case 'move':transfer.command(n,saved,{go,render,modal,store:plan=>{
@@ -255,7 +225,7 @@ export function command(a:string,h:Hooks){
  case 'step':if(p){p.x=Math.max(0,Math.min(next.w-dims(p)[0],p.x+[-1,0,0,1][i]));p.y=Math.max(0,Math.min(next.h-dims(p)[1],p.y+[0,-1,1,0][i]));update(next)}break
  case 'turn':if(p){p.turn=!p.turn;p.x=Math.max(0,Math.min(p.x,next.w-dims(p)[0]));p.y=Math.max(0,Math.min(p.y,next.h-dims(p)[1]));update(next)}break
  case 'remove':update(removePart(next,selected));break
- case 'undo':cables.invalidate();if(historyStack.length){desk=historyStack.pop()!;persist()}else msg=t('لا تعديل سابق','No previous edit');break
+ case 'undo':cables.invalidate();if(historyStack.length){persist(historyStack.pop()!)}else msg=t('لا تعديل سابق','No previous edit');break
  case 'auto':{const result=arrange(desk);if(result)update(result);else msg=t('تعذر الترتيب، زِد الأبعاد أو أزل جهازًا','Could not arrange. Increase dimensions or remove a device.');break}
  case 'settings':
  modal(t('سطح المكتب والميزانية','Surface and budget'),field('dw',t('العرض بالسم','Width in cm')+' (40–180)',desk.w)+field('dh',t('العمق بالسم','Depth in cm')+' (30–100)',desk.h)+field('db',t('الميزانية بالريال','Budget in SAR'),desk.limit)+'<p role="status"></p>'+b('resize',t('تطبيق','Apply'),'primary'));return

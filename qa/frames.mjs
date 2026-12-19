@@ -10,7 +10,7 @@ export async function testFrames(browser,port){
  page.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
  const base='http://127.0.0.1:'+port
  const loc=sel=>page.locator(sel).first()
- const activate=async(key,name)=>loc((await page.locator('dialog').isVisible()?'dialog ':'')+'[data-'+key+'="'+name+'"]:visible').click()
+ const activate=async(key,name)=>loc((await page.locator('body > dialog').isVisible()?'dialog ':'')+'[data-'+key+'="'+name+'"]:visible').click()
  const a=name=>activate('a',name),d=name=>activate('d',name)
  const text=sel=>loc(sel).innerText()
  const size=width=>page.setViewportSize({width,height:width===1440?900:width===768?1024:width===390?844:800})

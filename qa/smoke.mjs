@@ -42,7 +42,7 @@ try{
  new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)window.metrics.cls+=e.value})).observe({type:'layout-shift',buffered:true})
  new PerformanceObserver(l=>l.getEntries().forEach(e=>window.metrics.lcp=e.startTime)).observe({type:'largest-contentful-paint',buffered:true})
  })
- const click=async a=>page.locator((await page.locator('dialog').isVisible()?'dialog ':'')+'[data-a="'+a+'"]:visible').first().click()
+ const click=async a=>page.locator((await page.locator('body > dialog').isVisible()?'dialog ':'')+'[data-a="'+a+'"]:visible').first().click()
  const shot=async name=>{await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:'qa/'+name+'.png',fullPage:true})}
  const width=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+page.url())
  await page.goto('http://127.0.0.1:'+port+'/')
@@ -62,7 +62,7 @@ try{
  await click('color2');await click('pad1')
  await click('go/compare');await width();await click('diff');if(w===390)await shot('compare')
  await click('kit0');await width();if(w===390)await page.screenshot({path:'qa/kit.png'})
- await click('add1');assert.match(await page.locator('dialog').innerText(),/لا يدعم/)
+ await click('add1');assert.match(await page.locator('body > dialog').innerText(),/لا يدعم/)
  await page.keyboard.press('Escape');await click('add0')
  await click('device2');await click('undo')
  await click('save');await width()
